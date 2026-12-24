@@ -15,7 +15,17 @@ const hairColors={vanguard:0xa84e38,phantom:0x575078,bastion:0x70503a,siege:0x70
   oracle:0xa4b7aa,ember:0xc27763,lancer:0x8ca6c9,trickster:0x9873b8,archer:0x9c8a5a,alchemist:0x67a896};
 const hex=s=>parseInt(s.slice(1),16);
 function shade(c,target,amount){return new THREE.Color(c).lerp(new THREE.Color(target),amount).getHex();}
-function palette(type){
+function palette(type,outfit='crown-regalia'){
+  if(type==='king'){
+    const looks={
+      'crown-regalia':{navy:0x142c60,blue:0x244b91,deep:0x101e43,fur:0xf3e9d4,furShade:0xd5c8b6,gold:0xe0b45d,lightGold:0xffdb83,hair:0xd7d9ed,hairShade:0xa2a9ce,hairLight:0xf4efff,skin:0xf0c3a9,gem:0x2174df},
+      'emerald-marshal':{navy:0x244b35,blue:0x39754e,deep:0x162b20,fur:0xd8ded0,furShade:0xb2bbaa,gold:0xd9b55f,lightGold:0xf2d98b,hair:0xc8c6b4,hairShade:0x8c9584,hairLight:0xf2edda,skin:0xf0c3a9,gem:0x75baff,armor:0xb9c4cb,armorShade:0x707c84},
+      'grand-admiral':{navy:0x17243a,blue:0x293e5e,deep:0x101725,fur:0xe0e5eb,furShade:0xbfc9d2,gold:0xd8b460,lightGold:0xf4d988,hair:0xc6cad4,hairShade:0x8d95a4,hairLight:0xf1f3f7,skin:0xf0c3a9,gem:0x2174df},
+      'ashen-sovereign':{navy:0x34333b,blue:0x514c58,deep:0x17171d,fur:0xd6d1c9,furShade:0xb8afa6,gold:0xb8674e,lightGold:0xe3946c,hair:0xaaa9b4,hairShade:0x777783,hairLight:0xe1dce1,skin:0xe7bba2,gem:0xc6384c},
+      'winter-court':{navy:0x466d91,blue:0x6d9bc2,deep:0x253e5a,fur:0xe7edf1,furShade:0xc4d0d8,gold:0xb8c8d3,lightGold:0xe4f1f4,hair:0xd7e1ed,hairShade:0x9caec1,hairLight:0xffffff,skin:0xf0c3a9,gem:0x86d8ff}
+    };
+    return {...ROYAL_COLORS,...(looks[outfit]||looks['crown-regalia'])};
+  }
   if(type==='warqueen')return {...ROYAL_COLORS,navy:0x222c38,blue:0x31475a,deep:0x131922,
     gold:0xa9c6d0,lightGold:0xe3f4f6,fur:0x425260,furShade:0x2a3744,spot:0x151c28,
     hair:0x29394c,hairShade:0x192637,hairLight:0x774252,skin:0xd69f86,boot:0x171c25,gem:0xc6384c};
@@ -33,13 +43,16 @@ function palette(type){
 // Each royal gets its own materials so a live edit never recolors another unit.
 export function applyRoyalAppearance(root,appearance){
   if(!root.userData.parts?.royal)return;
+  const C=root.userData.basePalette||ROYAL_COLORS;
   if(!root.royalColorBindings){
     const channels=new Map([
-      ...['navy','blue','deep','gem'].map(k=>[ROYAL_COLORS[k],'color1']),
-      ...['fur','furShade'].map(k=>[ROYAL_COLORS[k],'color2']),
-      ...['hair','hairShade','hairLight'].map(k=>[ROYAL_COLORS[k],'hair']),
-      ...['gold','lightGold'].map(k=>[ROYAL_COLORS[k],'color3']),
-      [ROYAL_COLORS.skin,'skin']
+      ...['navy','blue','deep','gem'].map(k=>[C[k],'color1']),
+      ...['fur','furShade'].map(k=>[C[k],'color2']),
+      ...['hair','hairShade','hairLight'].map(k=>[C[k],'hair']),
+      ...['gold','lightGold'].map(k=>[C[k],'color3']),
+      ...[C.boot,C.spot,C.ink].map(c=>[c,'color1']),
+      [C.skin,'skin'],
+      ...(root.userData.outfit==='emerald-marshal'?[[C.armor,'color4'],[C.armorShade,'color4']]:[])
     ]);
     const copies=new Map(),bindings=[];
     root.traverse(o=>{
@@ -57,14 +70,15 @@ export function applyRoyalAppearance(root,appearance){
   const a=normalizeAppearance(appearance),n=k=>parseInt(a[k].slice(1),16);
   const original=Object.keys(DEFAULT_APPEARANCE).every(k=>a[k]===DEFAULT_APPEARANCE[k]);
   const replacements=new Map([
-    [ROYAL_COLORS.navy,n('color1')],[ROYAL_COLORS.blue,shade(n('color1'),0xffffff,.13)],
-    [ROYAL_COLORS.deep,shade(n('color1'),0x171526,.48)],[ROYAL_COLORS.gem,shade(n('color1'),0x75baff,.52)],
-    [ROYAL_COLORS.fur,n('color2')],[ROYAL_COLORS.furShade,shade(n('color2'),0x302844,.22)],
-    [ROYAL_COLORS.hair,n('hair')],
-    [ROYAL_COLORS.hairShade,shade(n('hair'),0x302844,.36)],
-    [ROYAL_COLORS.hairLight,shade(n('hair'),0xffffff,.40)],
-    [ROYAL_COLORS.gold,n('color3')],[ROYAL_COLORS.lightGold,shade(n('color3'),0xffedb4,.35)],
-    [ROYAL_COLORS.skin,n('skin')]
+    [C.navy,n('color1')],[C.blue,shade(n('color1'),0xffffff,.13)],
+    [C.deep,shade(n('color1'),0x171526,.48)],[C.gem,shade(n('color1'),0x75baff,.52)],
+    [C.fur,n('color2')],[C.furShade,shade(n('color2'),0x302844,.22)],
+    [C.hair,n('hair')],[C.hairShade,shade(n('hair'),0x302844,.36)],
+    [C.hairLight,shade(n('hair'),0xffffff,.40)],
+    [C.gold,n('color3')],[C.lightGold,shade(n('color3'),0xffedb4,.35)],
+    [C.boot,shade(n('color1'),0x090d15,.42)],[C.spot,shade(n('color1'),0x090d15,.55)],[C.ink,shade(n('color1'),0x090d15,.62)],
+    [C.skin,n('skin')],
+    ...(root.userData.outfit==='emerald-marshal'&&Number.isInteger(n('color4'))?[[C.armor,n('color4')],[C.armorShade,shade(n('color4'),0x15191d,.48)]]:[])
   ]);
   // Preserve the original shades when an individual swatch is at its default.
   for(const {mat,hex,channel} of root.royalColorBindings){
@@ -75,12 +89,14 @@ export function applyRoyalAppearance(root,appearance){
 export function royalModel(b,u){
   const queen=QUEENS.has(u.type);
   const warQueen=u.type==='warqueen';
-  const royal=(queen||u.type==='king')&&!warQueen,C=palette(u.type);
-  const role=designs[u.type][4],headwear=designs[u.type][3];
+  const outfit=u.type==='king'?(u.outfit||'crown-regalia'):'crown-regalia';
+  const royal=(queen||u.type==='king')&&!warQueen,C=palette(u.type,outfit);
+  const role=designs[u.type][4],headwear=u.type==='king'&&outfit==='grand-admiral'?'admiral':u.type==='king'&&['emerald-marshal','ashen-sovereign'].includes(outfit)?'hood':u.type==='king'&&outfit==='winter-court'?'winter-circlet':designs[u.type][3];
   const iceQueen=u.type==='oraclequeen',juggernaut=u.type==='warden';
-  const robe=(queen&&!iceQueen&&!warQueen)||['book','runes'].includes(role);
-  const cloaked=!juggernaut&&!warQueen&&(royal||['armor','heavy','cloak','book','runes','banner'].includes(role));
-  const armored=warQueen||['armor','heavy','shield'].includes(role);
+  const robe=(queen&&!iceQueen&&!warQueen)||['book','runes'].includes(role)||['ashen-sovereign','winter-court'].includes(outfit);
+  const doomArmor=u.type==='king'&&outfit==='emerald-marshal';
+  const cloaked=!juggernaut&&!warQueen&&!(u.type==='king'&&outfit==='grand-admiral')&&(royal||['armor','heavy','cloak','book','runes','banner'].includes(role));
+  const armored=doomArmor||warQueen||['armor','heavy','shield'].includes(role);
   const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();
   root.add(body);body.add(head);
   const groups=[body,head];
@@ -134,7 +150,7 @@ export function royalModel(b,u){
   tube(body,C.gold,0,.778,0,.124,.126,.025,.73,true);
   tube(body,C.deep,0,.801,0,.125,.125,.022,.73);
   oval(body,C.gold,0,.791,.092,.035,.026,.012,true);jewel(body,0,.792,.103,.015);
-  if(royal||robe){
+  if((royal||robe)&&!doomArmor){
   oval(body,C.fur,0,.954,.091,.055,.144,.018);
   for(const s of [-1,1]){
     line(body,[[s*.048,.818,.091],[s*.063,.91,.105],[s*.08,1.024,.096],[s*.068,1.068,.071]],.008,C.gold,true);
@@ -146,8 +162,8 @@ export function royalModel(b,u){
   for(let i=0;i<5;i++)oval(body,C.gold,0,.845+i*.047,.111,.012,.012,.009,true);
   }else if(armored){
     // Layered cuirass and engraved edges.
-    const plate=oval(body,C.gold,0,.947,.074,.119,.132,.040,true);
-    oval(body,C.deep,0,.955,.091,.108,.118,.032);
+    const plate=oval(body,doomArmor?C.armor:C.gold,0,.947,.074,.119,.132,.040,true);
+    oval(body,doomArmor?C.armorShade:C.deep,0,.955,.091,.108,.118,.032);
     for(const s of [-1,1]){
       line(body,[[s*.085,1.02,.108],[s*.067,.965,.123],[s*.025,.868,.109]],.006,C.gold,true);
     }
@@ -156,13 +172,14 @@ export function royalModel(b,u){
     line(body,[[-.125,1.045,.071],[0,.93,.111],[.104,.81,.076]],.018,C.gold,true);
     jewel(body,0,.944,.122,.018);
   }
-  if(robe){
+  if(robe&&!doomArmor){
     // Full skirt beneath the open blue overskirt.
     tube(body,royal?C.fur:C.deep,.0,.455,0,.12,.295,.57,.77);
     tube(body,C.gold,0,.18,0,.294,.298,.018,.77,true);
     tube(body,C.furShade,0,.15,0,.296,.30,.038,.77);
     const skirt=(v,a)=>{
-      const r=.13+.17*v,fold=1+.045*v*Math.cos(a*14);
+      const flare=outfit==='winter-court'?.22:outfit==='ashen-sovereign'?.20:.17;
+      const r=.13+flare*v,fold=1+.045*v*Math.cos(a*14);
       return [Math.sin(a)*r*fold,.75-.57*v,Math.cos(a)*r*.77*fold];
     };
     surface(body,skirt,.0,1,.40,Math.PI*2-.40,C.blue);
@@ -171,7 +188,7 @@ export function royalModel(b,u){
     tube(body,C.navy,0,.697,0,.12,.17,.15,.68);
     tube(body,C.gold,0,.626,0,.17,.172,.014,.68,true);
     // Split coat tails over the trousers.
-    if(!juggernaut&&!warQueen)for(const s of [-1,1]){
+    if(!juggernaut&&!warQueen&&!doomArmor)for(const s of [-1,1]){
       const tail=(v,a)=>{
         const r=.12+.055*v;
         return [s*Math.sin(a)*r,.75-.32*v,Math.cos(a)*r*.72-.012*v];
@@ -181,13 +198,37 @@ export function royalModel(b,u){
       line(body,Array.from({length:10},(_,i)=>tail(1,.48+1.24*i/9)),.007,C.gold,true);
     }
   }
+  if(doomArmor){
+    for(const s of [-1,1]){
+      const pauldron=oval(body,C.armor,s*.157,1.035,-.005,.100,.080,.105,true);pauldron.rotation.z=s*.13;
+      line(body,[[s*.10,1.07,.045],[s*.16,1.11,.034],[s*.22,1.06,.012]],.009,C.lightGold,true);
+    }
+    oval(body,C.armorShade,0,.956,.108,.115,.125,.045,true);
+    line(body,[[-.085,1.045,.113],[0,.965,.152],[.085,1.045,.113]],.008,C.lightGold,true);
+  }
+  if(u.type==='king'&&outfit==='ashen-sovereign'){
+    for(const s of [-1,1]){
+      const pauldron=oval(body,C.deep,s*.165,1.04,-.012,.105,.078,.10,true);pauldron.rotation.z=s*.16;
+      b.cone(body,.004,.026,.105,C.deep,s*.205,1.095,-.005,7,.8);
+      line(body,[[s*.10,1.03,.09],[s*.04,.96,.134],[0,.91,.14]],.007,C.lightGold,true);
+    }
+    jewel(body,0,.947,.157,.028);
+  }
+  if(u.type==='king'&&outfit==='winter-court'){
+    for(const s of [-1,1]){
+      const furMantle=oval(body,C.fur,s*.155,1.055,-.008,.105,.064,.095);
+      furMantle.rotation.z=s*.12;
+      for(let i=0;i<3;i++)oval(body,C.furShade,s*(.12+i*.026),1.06,.068,.008,.014,.008);
+    }
+    jewel(body,0,.977,.136,.027);
+  }
   tube(body,C.skin,0,1.096,0,.055,.059,.105,.88);
   tube(body,C.navy,0,1.081,0,.080,.087,.082,.88);
   tube(body,C.gold,0,1.12,0,.080,.080,.012,.88,true);
 
   // Open, fluted cape with a fur border and gold piping.
   const cape=group(body,0,1.06,-.045);
-  const capeLength=royal||['phantom','dark','light','herald'].includes(u.type)?.91:.65;
+  const capeLength=u.type==='king'&&outfit==='ashen-sovereign'?1.13:u.type==='king'&&outfit==='winter-court'?1.04:royal||['phantom','dark','light','herald'].includes(u.type)?.91:.65;
   function capePoint(v,a){
     const r=.19+.20*Math.pow(v,.85), fold=1+.045*v*Math.cos(12*a);
     return [Math.sin(a)*r*fold,-capeLength*v,Math.cos(a)*(.11+.18*v)*fold-.035*v];
@@ -199,7 +240,7 @@ export function royalModel(b,u){
   // Pale satin lining is visible inside the open cape.
   surface(cape,(v,a)=>{
     const p=capePoint(v,a);p[0]*=.975;p[2]*=.97;return p;
-  },.035,.925,start+.18,end-.18,iceQueen?C.blue:0x8793ae);
+  },.035,.925,start+.18,end-.18,iceQueen?C.blue:C.furShade);
   surface(cape,raised,.93,1,start,end,C.fur);
   for(const [a,d] of [[start,start+.18],[end-.18,end]]){
     surface(cape,raised,0,1,a,d,C.fur);
@@ -242,7 +283,7 @@ export function royalModel(b,u){
     const r=.084+.185*Math.sin(v*Math.PI/2);
     return [Math.sin(a)*r,1.145-.155*v+.018*Math.abs(Math.sin(a))*v,Math.cos(a)*r*.68];
   };
-  if(royal&&!iceQueen){
+  if(royal&&!iceQueen&&!doomArmor){
   surface(body,mantle,0,1,.48,Math.PI*2-.48,C.fur);
   line(body,Array.from({length:33},(_,i)=>mantle(1,.48+(Math.PI*2-.96)*i/32)),.009,C.gold,true);
   for(const s of [-1,1]){
@@ -254,6 +295,14 @@ export function royalModel(b,u){
       const spot=oval(body,C.spot,s*(.107+i*.018),1.085-i*.028,.111,.005,.011,.004);
       spot.rotation.z=s*.55;
     }
+  }
+  if(u.type==='king'&&outfit==='grand-admiral'){
+    for(const s of [-1,1]){
+      const epaulette=oval(body,C.gold,s*.145,1.025,.015,.068,.023,.060,true);epaulette.rotation.z=s*.12;
+      for(let i=0;i<3;i++)line(body,[[s*(.12+i*.018),1.01,.056],[s*(.13+i*.018),.973,.063]],.004,C.lightGold,true);
+    }
+    for(let i=0;i<4;i++)oval(body,C.gold,-.027+i*.018,.92,.119,.006,.009,.005,true);
+    line(body,[[-.07,1.04,.088],[0,.90,.128],[.07,1.04,.088]],.006,C.lightGold,true);
   }
   for(let i=0;i<24;i++){
     const a=.52+i*(Math.PI*2-1.04)/23,p=mantle(.61+(i%2)*.21,a);
@@ -330,6 +379,11 @@ export function royalModel(b,u){
       oval(sword,C.gem,0,-.208,0,.032,.027,.03,true);
     }
   }
+  if(doomArmor)for(const arm of arms){
+      const bracer=mesh(arm,b.geo('doom-bracer',()=>new THREE.CylinderGeometry(.060,.082,.21,12)),C.armor,true);
+    bracer.position.set(0,-.25,.006);
+    for(let r=0;r<3;r++)tube(arm,C.lightGold,0,-.19-r*.06,.006,.076-r*.004,.078-r*.004,.012,.94,true,12);
+  }
   if(role==='sash'){
     line(body,[[-.13,1.05,.07],[0,.92,.115],[.11,.79,.075]],.025,C.gold,true);
   }
@@ -389,7 +443,7 @@ export function royalModel(b,u){
     const g=new THREE.BufferGeometry();g.setIndex(indices);g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.computeVertexNormals();
     mesh(p,g,c);
   }
-  if(!['greathelm','visor'].includes(headwear)){
+  if(!['greathelm','visor'].includes(headwear)&&!doomArmor){
   oval(head,C.hair,0,.060,-.032,.113,.117,.111);
   for(let i=0;i<11;i++){
     const x=(i-5)*.018,sg=x<-.025?-1:1;
@@ -407,7 +461,7 @@ export function royalModel(b,u){
     lock(hairSwing,[[x*.85,.08,z],[x*1.12,-.04,z-.018],[x*1.15,-length*.65,z-.045],[x*.95,-length,z-.055]],.028,.018,i%3===0?C.hairShade:C.hair);
   }
   }
-  if(royal&&!iceQueen){
+  if(royal&&!iceQueen&&headwear!=='admiral'&&headwear!=='hood'&&headwear!=='winter-circlet'){
   // Velvet crown, arched gold framework and sapphire jewels.
   tube(head,C.gold,0,.143,0,.109,.108,.036,.91,true);
   tube(head,C.deep,0,.149,0,.110,.110,.016,.92);
@@ -424,6 +478,23 @@ export function royalModel(b,u){
   oval(head,C.gold,0,.255,0,.019,.02,.019,true);
   tube(head,C.gold,0,.28,0,.005,.008,.037,1,true,8);
   oval(head,C.gold,0,.286,0,.019,.006,.009,true);
+  }else if(headwear==='admiral'){
+    // Structured officer's peaked cap replaces the royal crown for this uniform.
+    oval(head,C.deep,0,.137,-.008,.119,.078,.116);
+    tube(head,C.deep,0,.119,-.008,.103,.115,.075,.96);
+    tube(head,C.gold,0,.087,.025,.124,.124,.018,.96,true);
+    oval(head,C.deep,0,.052,.045,.139,.018,.098);
+    oval(head,C.gold,0,.156,.087,.036,.017,.012,true);
+    jewel(head,0,.159,.101,.012);
+  }else if(headwear==='winter-circlet'){
+    tube(head,C.fur,0,.143,0,.111,.112,.035,.94,true);
+    tube(head,C.deep,0,.151,0,.105,.105,.018,.94);
+    for(let i=0;i<9;i++){
+      const a=i*Math.PI*2/9,x=Math.sin(a),z=Math.cos(a);
+      line(head,[[x*.10,.155,z*.09],[x*.104,.205,z*.092],[x*.07,.235,z*.06],[0,.248,0]],.006,C.lightGold,true);
+      if(i%2===0)jewel(head,x*.105,.17,z*.095,.010);
+    }
+    jewel(head,0,.174,.108,.018);
   }else if(iceQueen){
     // Original winter officer cap with a pale crown, blue band and frost crest.
     oval(head,C.fur,0,.139,-.015,.116,.087,.112);
@@ -448,6 +519,9 @@ export function royalModel(b,u){
     crest.rotation.x=-.24;
     jewel(head,0,.088,.109,.019);
   }else if(['hood','halo'].includes(headwear)){
+    // Rounded hood crown closes over the hairline and top of the skull.
+    const hoodCap=oval(head,C.navy,0,.145,-.035,.151,.112,.137);
+    hoodCap.material=material(C.navy);
     const hood=(v,a)=>{
       const r=.12+.035*Math.sin(v*Math.PI);
       return [Math.sin(a)*r,.18-.34*v,Math.cos(a)*r-.035];
@@ -471,6 +545,18 @@ export function royalModel(b,u){
       oval(head,C.gem,s*.049,.113,.107,.026,.023,.012,true);
     }
     if(headwear==='band')line(head,[[.09,.13,-.07],[.14,.10,-.13],[.17,.03,-.19]],.015,C.navy);
+  }
+  if(doomArmor){
+    // Closed metallic faceplate, narrow eye slits, and engraved mouth vents.
+    const mask=oval(head,C.armor,0,-.008,.100,.105,.139,.030,true);mask.rotation.x=-.06;
+    oval(head,C.deep,0,.028,.126,.072,.012,.006,true);
+    for(const s of [-1,1]){
+      line(head,[[s*.012,.055,.119],[s*.044,.069,.112],[s*.078,.047,.099]],.006,C.deep,true);
+      line(head,[[s*.016,-.032,.127],[s*.053,-.039,.118]],.004,C.lightGold,true);
+      line(head,[[s*.019,-.052,.122],[s*.049,-.056,.115]],.003,C.deep,true);
+    }
+    line(head,[[0,.056,.128],[0,-.025,.139],[0,-.043,.132]],.006,C.lightGold,true);
+    for(let i=0;i<4;i++)line(head,[[-.036+i*.024,-.080,.115],[-.028+i*.024,-.091,.108]],.003,C.deep,true);
   }
   if(juggernaut){
     body.scale.set(1.65,1.12,1.25);body.position.y=.045;
@@ -504,6 +590,8 @@ export function royalModel(b,u){
   b.ring(root,.335,.018,u.side?0xdc5158:0xe8bd60,.10);
   root.rotation.y=u.side?0:Math.PI;
   root.userData.type=u.type;
+  root.userData.outfit=outfit;
+  root.userData.basePalette=C;
   root.userData.parts={body,head,arms,legs,cape,hairSwing,royal,sculpted:true};
   if(royal)applyRoyalAppearance(root,u.appearance);
   return root;

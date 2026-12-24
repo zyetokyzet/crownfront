@@ -40,20 +40,25 @@ export class CharacterPreview {
     }});
     for(const event of ['pointerup','pointercancel'])this.canvas.addEventListener(event,()=>{drag=null;});
   }
-  mount(host,type,appearance){
+  mount(host,type,appearance,outfit='crown-regalia'){
     if(this.host!==host){this.observer.disconnect();this.host=host;host.append(this.canvas);this.observer.observe(host);this.resize();}
-    const key=type;
+    const key=type+'|'+(type==='king'?outfit:'');
     if(key!==this.key){
       if(this.model){this.turntable.remove(this.model);this.releaseModel();}
       if(type!==this.type){this.angle=this.targetAngle=.3;this.elevation=this.targetElevation=.12;}
       this.type=type;this.key=key;
-      this.model=this.builder.model({type,side:0,appearance});
+      this.model=this.builder.model({type,side:0,appearance,outfit});
       for(const child of [...this.model.children])if(child.isMesh)this.model.remove(child);
       this.model.rotation.y=0;this.model.position.y=type==='king'||type==='queen'?-.12:-.10;this.turntable.add(this.model);
     }else if(this.model)applyRoyalAppearance(this.model,appearance);
     if(!this.frame)this.frame=requestAnimationFrame(t=>this.animate(t));
   }
   setAppearance(appearance){if(this.model)applyRoyalAppearance(this.model,appearance);}
+  setOutfit(outfit,appearance){
+    if(!this.host||this.type!=='king')return;
+    this.key='';
+    this.mount(this.host,'king',appearance,outfit);
+  }
   resize(){
     if(!this.host)return;
     const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;

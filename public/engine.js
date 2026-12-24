@@ -55,7 +55,7 @@ export function createGame(stats, picks, enemyPicks=null) {
   if(!picks.length)throw new Error('Choose at least one companion.');
   if(!enemyPicks) enemyPicks=picks.includes('queen')?['bastion','phantom','dark']:['queen','vanguard','light'];
   const enemyStats=picks.includes('phantom')?{might:5,vit:5,cmd:3,agi:3}:{might:4,vit:4,cmd:4,agi:4};
-  const s={units:[],energy:[0,0],maxEnergy:[0,0],wave:[1,1],skipUntil:[0,0],draft:null,round:1,turnSide:0,activated:[new Set(),new Set()],current:null,log:[],winner:null,seed:371,stats:[{...stats},enemyStats],score:[0,0],eliminated:[0,0],resting:[new Map(),new Map()],finale:false,roundRoster:[[],[]],owned:[picks,[...ROSTER]]};
+  const s={units:[],energy:[0,0],maxEnergy:[0,0],wave:[1,1],skipUntil:[0,0],draft:null,round:1,turnSide:0,activated:[new Set(),new Set()],prepared:[new Set(),new Set()],current:null,log:[],winner:null,seed:371,stats:[{...stats},enemyStats],score:[0,0],eliminated:[0,0],resting:[new Map(),new Map()],finale:false,roundRoster:[[],[]],owned:[picks,[...ROSTER]]};
   for(let side=0;side<2;side++){
     const st=s.stats[side]; s.maxEnergy[side]=8+st.cmd*2; s.energy[side]=s.maxEnergy[side];
     const k=makeUnit('king',side,side+'-king',st);s.units.push(k);
@@ -111,7 +111,7 @@ function place(s,u) {
 }
 function beginRound(s) {
   if(s.round>1) for(let i=0;i<2;i++)s.energy[i]=Math.min(s.maxEnergy[i],s.energy[i]+4+s.stats[i].cmd);
-  s.activated=[new Set(),new Set()];s.current=null;s.turnSide=(s.round-1)%2;
+  s.activated=[new Set(),new Set()];s.prepared=[new Set(),new Set()];s.current=null;s.turnSide=(s.round-1)%2;
   log(s,'Activation cycle '+s.round+'. Choose any ready piece.','system');
   if(s.finale&&[0,1].every(side=>!field(s,side).some(u=>u.type!=='king'))){
     const pools=[0,1].map(side=>eligible(s,side).sort((a,b)=>(b.atk+b.def+b.hp/6)-(a.atk+a.def+a.hp/6)));
@@ -132,10 +132,13 @@ function finishActivation(s,u){
 }
 export function selectUnit(s,id,side=s.turnSide){
   if(s.draft||s.winner!==null||side!==s.turnSide)return false;
-  if(s.current)return s.current===id;
+  if(s.current===id)return true;
   const u=s.units.find(v=>v.id===id);
   if(!u||u.side!==side||u.hp<=0||u.x===null||s.activated[side].has(u.id))return false;
-  s.current=u.id;u.cd=Math.max(0,u.cd-1);
+  if(s.current)s.current=null;
+  s.current=u.id;
+  if(s.prepared[side].has(u.id))return true;
+  s.prepared[side].add(u.id);u.cd=Math.max(0,u.cd-1);
   if(u.poison){u.hp=Math.max(0,u.hp-5);u.poison--;log(s,u.name+' takes 5 poison damage.','damage');if(u.hp<=0){fall(s,u);finishActivation(s,u);return true;}}
   if(u.stun){u.stun--;log(s,u.name+' is stunned; activation lost.','status');finishActivation(s,u);return true;}
   return true;

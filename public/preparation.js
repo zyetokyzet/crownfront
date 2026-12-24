@@ -1,5 +1,6 @@
 import {TYPES,ROSTER_GROUPS} from './engine.js';
 import {COLOR_FIELDS,DEFAULT_APPEARANCE} from './appearance.js';
+import {KING_OUTFITS} from './outfits.js';
 export const GROUPS={queen:['Queen',ROSTER_GROUPS.queen],rook:['Rooks',ROSTER_GROUPS.rook],bishop:['Bishops',ROSTER_GROUPS.bishop],knight:['Knights',ROSTER_GROUPS.knight],pawn:['Pawns',ROSTER_GROUPS.pawn]};
 export const GROUP_ORDER=Object.keys(GROUPS);
 export const GROUP_QUOTAS={queen:1,rook:2,bishop:2,knight:2,pawn:8};
@@ -12,7 +13,7 @@ function preview(){
 }
 const statLabels={might:['Might','ATK','+3 attack'],vit:['Vitality','HP / DEF','+12 HP · +1 armor'],
   cmd:['Command','AP','+2 energy'],agi:['Agility','SPD','+2 speed · crit / dodge']};
-export function renderPreparation({stage,picks,group,previewType,appearance=DEFAULT_APPEARANCE,stats={might:0,vit:0,cmd:0,agi:0},arenaPrompt=false}){
+export function renderPreparation({stage,picks,group,previewType,appearance=DEFAULT_APPEARANCE,stats={might:0,vit:0,cmd:0,agi:0},outfit='crown-regalia',arenaPrompt=false}){
   const total=Object.values(stats).reduce((a,b)=>a+b,0);
   const step=`<div class="prep-steps"><span class="${stage==='king'?'current':''}">01 · King</span><i></i><span class="${stage==='squad'?'current':''}">02 · Squad</span></div>`;
   if(stage==='king')return `<section class="preparation">
@@ -24,9 +25,12 @@ export function renderPreparation({stage,picks,group,previewType,appearance=DEFA
         <span class="eyebrow">SELECTED HERO</span><h2>The King</h2>
         <p class="intro">Your royal commander. The King remains on the battlefield throughout each wave.</p>
         <div class="summary">HP <b>${110+stats.vit*12}</b> · ATK <b>${19+stats.might*3}</b> · DEF <b>${4+stats.vit}</b> · SPD <b>${10+stats.agi*2}</b></div>
-        <div class="divider"></div><span class="eyebrow">ROYAL PALETTE</span><h2>Colors</h2>
-        <p class="muted prep-label">The King and Queen share this palette.</p>
-        <div class="color-fields">${COLOR_FIELDS.map(([key,label,desc])=>`<div class="color-row">
+        <div class="divider"></div><span class="eyebrow">WARDROBE · SELECT A LOOK</span><h2>King’s clothing</h2>
+        <p class="muted prep-label">Choose a uniform, mantle, or court style. Every color stays editable below.</p>
+        <div class="outfit-gallery" aria-label="King clothing styles">${KING_OUTFITS.map(item=>`<button type="button" class="outfit-card ${outfit===item.id?'selected':''}" data-outfit="${item.id}" aria-pressed="${outfit===item.id}"><span class="outfit-art"><img class="outfit-image outfit-${item.id}" src="./piece-icons/king.png" alt="${item.name} outfit preview"></span><strong>${item.name}</strong><small>${item.description}</small></button>`).join('')}</div>
+        <div class="section-heading outfit-colors-heading"><div><span class="eyebrow">PERSONALIZE THIS LOOK</span><h2>Clothing colors</h2></div><span class="pill">${KING_OUTFITS.find(item=>item.id===outfit)?.name||'Custom look'}</span></div>
+        <p class="muted prep-label">The King and base Queen share this palette. Other Queen outfits keep their own colors.</p>
+        <div class="color-fields">${COLOR_FIELDS.filter(([key])=>outfit==='emerald-marshal'?key!=='hair':key!=='color4').map(([key,label,desc])=>`<div class="color-row">
           <label for="color-${key}"><strong>${label}</strong><small>${desc}</small></label>
           <div class="color-inputs"><label class="swatch-trigger" style="--swatch:${appearance[key]}" for="color-${key}" title="Change ${label}">
           <input id="color-${key}" type="color" data-color="${key}" value="${appearance[key]}" aria-label="${label} color picker"></label>
@@ -60,6 +64,6 @@ export function renderPreparation({stage,picks,group,previewType,appearance=DEFA
         <p class="muted prep-label">Your selections are saved for future matches.</p>
       </section>
     </div><div class="setup-footer"><button id="backKing" class="quiet">← King</button><div class="squad-step-actions">${stepIndex>0?'<button id="previousCategory" class="quiet">← Previous</button>':''}<button id="nextCategory" class="primary" ${categoryCount===quota?'':'disabled'}>${group==='pawn'?'Confirm squad →':`Next · ${GROUPS[GROUP_ORDER[stepIndex+1]][0]} →`}</button></div></div>
-    ${arenaPrompt&&finalReady?`<div class="arena-prompt-backdrop"><section class="arena-prompt" role="dialog" aria-labelledby="arena-prompt-title"><span class="eyebrow">SQUAD COMPLETE · 15 / 15</span><h2 id="arena-prompt-title">Would you like to enter the arena?</h2><p>1 Queen · 2 Rooks · 2 Bishops · 2 Knights · 8 Pawns</p><div><button id="reviewRoster" class="quiet">Review squad</button><button id="start" class="primary">Enter arena →</button></div></section></div>`:''}
+    ${arenaPrompt&&finalReady?`<div class="arena-prompt-backdrop"><section class="arena-prompt" role="dialog" aria-labelledby="arena-prompt-title"><span class="eyebrow">SQUAD COMPLETE · 15 / 15</span><h2 id="arena-prompt-title">Would you like to enter the arena?</h2><p>Your chosen company is ready for deployment.</p><div class="arena-roster-overview" aria-label="Selected squad">${picks.map(t=>`<div class="arena-roster-unit"><span class="arena-roster-portrait"><img src="./piece-icons/${t}.png" alt=""></span><strong>${TYPES[t].name}</strong></div>`).join('')}</div><div class="arena-prompt-actions"><button id="reviewRoster" class="quiet">Review squad</button><button id="start" class="primary">Enter arena →</button></div></section></div>`:''}
   </section>`;
 }

@@ -1,6 +1,7 @@
 import {TYPES,ROSTER,createGame,field,bench,king,current,available,selectUnit,targets,at,act,aiStep,chooseDraft,toggleDraft,confirmDraft,eligible,rosterStatus,losses,kingProtected} from './engine.js';
 import {renderPreparation,GROUPS,GROUP_ORDER,GROUP_QUOTAS} from './preparation.js';
 import {DEFAULT_APPEARANCE,ENEMY_APPEARANCE,COLOR_FIELDS,normalizeAppearance,validHex} from './appearance.js';
+import {KING_OUTFITS} from './outfits.js';
 const app=document.querySelector('#app');
 const shapes={
   king:'<path d="M27 10h10v5h5v6h-5v8l8-3 5 7-8 16H22l-8-16 5-7 8 3v-8h-5v-6h5z"/>',
@@ -11,6 +12,7 @@ const shapes={
   pawn:'<circle cx="32" cy="20" r="9"/><path d="M26 29h12l-2 6 7 14H21l7-14z"/>'
 };
 function isQueen(t){return GROUPS.queen[1].includes(t);}
+function sharesKingPalette(t){return t==='king'||t==='queen';}
 function icon(t){return '<img class="piece-render" src="./piece-icons/'+t+'.png" alt="">';}
 document.querySelector('#crest').innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><g>'+shapes.king+'<path d="M19 48h26l4 7H15z"/></g></svg>';
 const zero=()=>({might:0,vit:0,cmd:0,agi:0});
@@ -20,11 +22,12 @@ const stats=zero(),storedStats=loadSaved('crownfront.kingStats.v1');
 for(const key of Object.keys(stats))if(Number.isInteger(storedStats?.[key])&&storedStats[key]>=0&&storedStats[key]<=8)stats[key]=storedStats[key];
 if(Object.values(stats).reduce((a,b)=>a+b,0)>16)Object.assign(stats,zero());
 let appearance=normalizeAppearance(loadSaved('crownfront.royalPalette.v2'));
+let kingOutfit=KING_OUTFITS.some(item=>item.id===loadSaved('crownfront.kingOutfit.v1'))?loadSaved('crownfront.kingOutfit.v1'):'crown-regalia';
 function loadRoster(){try{const v=JSON.parse(localStorage.getItem('crownfront.roster.v1'));if(Array.isArray(v))return ROSTER.filter(t=>v.includes(t)).slice(0,15);}catch{}return ['queen','bastion','siege','light','dark','vanguard','phantom','shield','sapper','squire','runner','medic','guard','striker','herald'];}
 let picks=loadRoster(), game=null, mode='move', swapPick=null, swapOut=null, timer=null;
 let view='3d', arena=null, sceneLoading=null;
 let lastBanner='';
-let stage='king', group='queen', previewType='queen', preview=null, previewLoading=null, arenaPrompt=false;
+let stage='king', group='queen', previewType='queen', preview=null, previewLoading=null, arenaPrompt=false, arenaPromptDismissed=false;
 const selectedType=key=>GROUPS[key][1].find(t=>picks.includes(t))||GROUPS[key][1][0];
 function mountPreview(){
   const attach=Module=>{
@@ -32,7 +35,7 @@ function mountPreview(){
     try{
       if(!preview)preview=new Module.CharacterPreview(()=>{const b=document.querySelector('#autoRotate');if(b)b.textContent='Auto rotate';});
       const type=stage==='king'?'king':previewType;
-      preview.mount(host,type,type==='king'||isQueen(type)?appearance:null);
+      preview.mount(host,type,sharesKingPalette(type)?appearance:null,type==='king'?kingOutfit:'crown-regalia');
       const b=document.querySelector('#autoRotate');if(b)b.textContent=preview.auto?'Pause rotation':'Auto rotate';
     }catch(error){console.warn('3D preview unavailable',error);host.innerHTML=icon(stage==='king'?'king':previewType)+'<small>3D preview unavailable</small>';}
   };
@@ -94,20 +97,23 @@ document.addEventListener('scroll',hideTip,true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();});
 function setup(){
   clearTimeout(timer);game=null;hideTip();
+  const squadComplete=picks.length===15&&GROUP_ORDER.every(key=>GROUPS[key][1].filter(t=>picks.includes(t)).length===GROUP_QUOTAS[key]);
+  arenaPrompt=stage==='squad'&&squadComplete&&!arenaPromptDismissed;
   if(stage==='squad'){
     const selected=selectedType(group);
     if(!GROUPS[group][1].includes(previewType)||(!picks.includes(previewType)&&picks.includes(selected)))previewType=selected;
   }
   if(arena){arena.dispose();arena=null;}
-  app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,arenaPrompt});
+  app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,outfit:kingOutfit,arenaPrompt});
   mountPreview();
 }
 function start(){
   if(picks.length!==15||!GROUP_ORDER.every(key=>GROUPS[key][1].filter(t=>picks.includes(t)).length===GROUP_QUOTAS[key]))return;
   if(preview){preview.dispose();preview=null;}
   game=createGame(stats,picks);
-  for(const unit of game.units)if(unit.type==='king'||isQueen(unit.type))
+  for(const unit of game.units)if(sharesKingPalette(unit.type))
     unit.appearance={...(unit.side?ENEMY_APPEARANCE:appearance)};
+  for(const unit of game.units)if(unit.type==='king'&&unit.side===0)unit.outfit=kingOutfit;
   mode='move';swapPick=null;swapOut=null;lastBanner='';hideTip();renderBattle();window.scrollTo(0,0);schedule();
 }
 function status(u){
@@ -148,12 +154,12 @@ function draftPanel(){
   const d=game.draft;
   return `<span class="eyebrow">${d.finale?'KING FINALE':'ROUND '+d.round}</span><h2>Choose your squad</h2>
     <p class="hint">${d.finale?(d.redraft?'Finale re-draft: both Kings remain on their current squares with current HP and statuses. Select 1–2 eligible allies.':'Select 1–2 eligible allies. Your King enters with the squad.'):'Select 1–3 eligible pieces. The King remains in reserve.'}</p>
-    <div class="draft-options">${game.units.filter(v=>v.side===0).map(v=>{
+    <div class="draft-options">${game.units.filter(v=>v.side===0&&(v.type==='king'||picks.includes(v.type))).map(v=>{
       const status=rosterStatus(game,v),chosen=d.selected.includes(v.id);
       return `<button data-draft="${v.id}" ${status!=='Available'?'disabled':''} class="${chosen?'chosen':''}" ${unitAttrs(v.type)} title="${v.name} · ${status}">
         <span class="mini-icon">${icon(v.type)}</span><span><b>${v.name}</b><small>${status}${chosen?' · Selected':''}</small></span></button>`;
     }).join('')}</div>
-    <p class="hint">${d.selected.length} selected · Round ${game.round}</p>
+    <p class="hint">${d.selected.length} selected · Round ${game.round} · Your selected roster only</p>
     <button data-confirm-draft class="primary" ${d.selected.length<1?'disabled':''}>Deploy squad</button>`;
 }
 function renderBattle(){
@@ -232,32 +238,35 @@ function updateColor(key,value){
   preview?.setAppearance(appearance);
   return true;
 }
+function syncColorSwatch(key){
+  const swatch=app.querySelector('.swatch-trigger[for="color-'+key+'"]');
+  if(swatch)swatch.style.setProperty('--swatch',appearance[key]);
+  const label=app.querySelector('[data-hex-label="'+key+'"]');
+  if(label)label.value=appearance[key];
+}
 app.addEventListener('input',e=>{
   const el=e.target,key=el.dataset.color||el.dataset.hex;
   if(!key||!updateColor(key,el.value))return;
   const other=app.querySelector('[data-color="'+key+'"]');
   if(other&&el!==other)other.value=appearance[key];
-  const label=app.querySelector('[data-hex-label="'+key+'"]');
-  if(label)label.value=appearance[key];
-  const swatch=app.querySelector('[for="color-'+key+'"]');
-  if(swatch)swatch.style.setProperty('--swatch',appearance[key]);
+  syncColorSwatch(key);
 });
 app.addEventListener('change',e=>{
   const key=e.target.dataset.color;
-  if(key)updateColor(key,e.target.value);
+  if(key&&updateColor(key,e.target.value))syncColorSwatch(key);
 });
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='toSquad'){stage='squad';setup();window.scrollTo(0,0);return;}
   if(b.id==='backKing'){stage='king';arenaPrompt=false;setup();window.scrollTo(0,0);return;}
   if(b.id==='previousCategory'){const i=GROUP_ORDER.indexOf(group);if(i>0){arenaPrompt=false;group=GROUP_ORDER[i-1];previewType=selectedType(group);setup();window.scrollTo(0,0);}return;}
-  if(b.id==='reviewRoster'){arenaPrompt=false;setup();return;}
-  if(b.id==='resetSquad'){picks=[];save('crownfront.roster.v1',picks);arenaPrompt=false;group='queen';previewType='queen';setup();return;}
-  if(b.id==='resetCategory'){clearLaterCategories(group);picks=picks.filter(v=>!GROUPS[group][1].includes(v));save('crownfront.roster.v1',picks);arenaPrompt=false;previewType=GROUPS[group][1][0];setup();return;}
+  if(b.id==='reviewRoster'){arenaPrompt=false;arenaPromptDismissed=true;setup();return;}
+  if(b.id==='resetSquad'){picks=[];save('crownfront.roster.v1',picks);arenaPrompt=false;arenaPromptDismissed=false;group='queen';previewType='queen';setup();return;}
+  if(b.id==='resetCategory'){clearLaterCategories(group);picks=picks.filter(v=>!GROUPS[group][1].includes(v));save('crownfront.roster.v1',picks);arenaPrompt=false;arenaPromptDismissed=false;previewType=GROUPS[group][1][0];setup();return;}
   if(b.dataset.rewindPiece){
     const t=b.dataset.rewindPiece,key=GROUP_ORDER.find(k=>GROUPS[k][1].includes(t));
     clearLaterCategories(key);picks=picks.filter(v=>v!==t);group=key;previewType=selectedType(group)===t&&!picks.includes(t)?t:selectedType(group);
-    save('crownfront.roster.v1',picks);arenaPrompt=false;setup();window.scrollTo(0,0);return;
+    save('crownfront.roster.v1',picks);arenaPrompt=false;arenaPromptDismissed=false;setup();window.scrollTo(0,0);return;
   }
   if(b.id==='nextCategory'){
     const i=GROUP_ORDER.indexOf(group),quota=GROUP_QUOTAS[group],count=GROUPS[group][1].filter(t=>picks.includes(t)).length;
@@ -266,7 +275,13 @@ app.addEventListener('click',e=>{
     group=GROUP_ORDER[i+1];previewType=selectedType(group);arenaPrompt=false;setup();window.scrollTo(0,0);return;
   }
   if(b.id==='resetColors'){
-    appearance={...DEFAULT_APPEARANCE};save('crownfront.royalPalette.v2',appearance);setup();return;
+    appearance={...DEFAULT_APPEARANCE};kingOutfit='crown-regalia';save('crownfront.royalPalette.v2',appearance);save('crownfront.kingOutfit.v1',kingOutfit);setup();return;
+  }
+  if(b.dataset.outfit){
+    const look=KING_OUTFITS.find(item=>item.id===b.dataset.outfit);if(!look)return;
+    kingOutfit=look.id;appearance={...look.colors};
+    save('crownfront.kingOutfit.v1',kingOutfit);save('crownfront.royalPalette.v2',appearance);
+    preview?.setOutfit(kingOutfit,appearance);setup();return;
   }
   if(b.dataset.stat){
     const key=b.dataset.stat,d=Number(b.dataset.d);
@@ -294,7 +309,7 @@ app.addEventListener('click',e=>{
     if(picks.includes(t)){clearLaterCategories(group);picks=picks.filter(v=>v!==t);}
     else if(selected.length<quota)picks.push(t);
     save('crownfront.roster.v1',picks);selected=members.filter(v=>picks.includes(v));
-    arenaPrompt=false;setup();
+    arenaPromptDismissed=false;setup();
     return;
   }
   if(b.dataset.group)return;
