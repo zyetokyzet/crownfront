@@ -15,7 +15,17 @@ export const designs={
   medic:['#eee1bd','#56877b','#d9ab83','hood','medical'],
   guard:['#c4a46c','#5e3b52','#905d46','visor','shield'],
   striker:['#b9bd81','#536044','#c4916a','hood','swift'],
-  herald:['#d6a8d2','#75385f','#e4b28b','cap','banner']
+  herald:['#d6a8d2','#75385f','#e4b28b','cap','banner'],
+  warqueen:['#a9c6d0','#222c38','#d69f86','band','armor'],
+  oraclequeen:['#c9d6f1','#384b83','#e0b89e','captaincap','winter-royal'],
+  warden:['#d5bc82','#242b34','#bc8e77','greathelm','heavy'],
+  breaker:['#c8915d','#793a32','#a97350','visor','heavy'],
+  oracle:['#e9d8a0','#527b83','#d3a17f','halo','book'],
+  ember:['#f0a16d','#763b39','#aa7158','hood','runes'],
+  lancer:['#d4dce9','#405c91','#b27859','helm','armor'],
+  trickster:['#bb9cdd','#46355f','#c48c72','hood','cloak'],
+  archer:['#d6ad68','#536b43','#bb8962','cap','swift'],
+  alchemist:['#9ac5b2','#3e7166','#be8d6d','goggles','medical']
 };
 export function character(type){
   const [metal,cloth,skin,head,role]=designs[type]||designs.king;

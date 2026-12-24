@@ -18,14 +18,13 @@ test('preparation separates King and squad screens',()=>{
     assert.ok(first.includes('data-color="'+key+'"'));
     assert.ok(first.includes(label));
   }
-  assert.match(first,/data-preview-view="top"/);
-  assert.match(first,/data-preview-view="bottom"/);
+  assert.doesNotMatch(first,/data-preview-view/);
   assert.doesNotMatch(first,/CLASS ROSTER/);
   assert.match(second,/Siege Rook/);
   assert.match(second,/class-tabs/);
 });
 test('royal colors validate and fall back independently',()=>{
-  assert.equal(COLOR_FIELDS.length,4);
+  assert.equal(COLOR_FIELDS.length,5);
   assert.equal(validHex('#ff00aa'),true);
   assert.equal(validHex('red'),false);
   assert.deepEqual(normalizeAppearance({skin:'invalid'}),DEFAULT_APPEARANCE);

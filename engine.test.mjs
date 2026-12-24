@@ -1,16 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,ROSTER,field,bench,king,current,targets,act,aiStep,chooseDraft,losses,kingProtected} from './public/engine.js';
+import {createGame,ROSTER,field,bench,king,current,targets,act,aiStep,chooseDraft,toggleDraft,confirmDraft,losses,kingProtected,rosterStatus} from './public/engine.js';
 const stats={might:4,vit:4,cmd:4,agi:4};
 const picks=['queen','bastion','light'];
-test('opening waves accept one to three companions',()=>{
+test('opening round keeps both Kings in reserve and drafts one to three pieces',()=>{
   for(let n=1;n<=3;n++){
     const s=createGame(stats,picks.slice(0,n));
     for(let side=0;side<2;side++){
-      assert.equal(field(s,side).length,n+1);
-      assert.equal(bench(s,side).length,15-n);
-      assert.equal(kingProtected(s,side),true);
+      assert.equal(field(s,side).length,side? n:0);
+      assert.equal(bench(s,side).length,side?15-n:15);
+      assert.equal(king(s,side).x,null);
     }
+    assert.equal(s.draft.offers.length,15);
+    assert.equal(toggleDraft(s,s.draft.offers[0]),true);
+    assert.equal(confirmDraft(s),true);
+    assert.equal(field(s,0).length,1);
   }
   assert.throws(()=>createGame(stats,[]));
 });
@@ -28,19 +32,19 @@ test('attacks and offensive skills require adjacency and respect the royal ward'
   assert.ok(targets(s,u,'attack').includes(k));
   assert.ok(targets(s,u,'skill').includes(k));
 });
-test('a fallen squad offers one of up to three reserves',()=>{
+test('round result scores, clears board, rests survivors and eliminates fallen pieces',()=>{
   const s=createGame(stats,picks);
-  field(s,0).filter(v=>v.type!=='king').forEach(v=>{v.hp=0;v.x=null;v.y=null;});
-  s.current=king(s,1).id;
-  assert.equal(act(s,'guard'),true);
-  assert.equal(s.draft.side,0);
-  assert.equal(s.draft.offers.length,3);
-  assert.equal(current(s),undefined);
-  assert.equal(chooseDraft(s,'invalid'),false);
-  const id=s.draft.offers[0];
-  assert.equal(chooseDraft(s,id),true);
-  assert.equal(s.wave[0],2);
-  assert.equal(field(s,0).length,2);
+  toggleDraft(s,s.draft.offers[0]);toggleDraft(s,s.draft.offers[1]);confirmDraft(s);
+  const survivors=field(s,0),enemy=field(s,1);
+  enemy.forEach(u=>{u.hp=0;u.x=null;});
+  s.current=survivors[0].id;s.queue=[];
+  act(s,'guard');
+  assert.equal(s.score[0],1);
+  assert.equal(s.round,2);
+  assert.equal(field(s,0).length,0);
+  assert.ok(s.draft);
+  assert.equal(rosterStatus(s,survivors[0]),'Resting');
+  assert.equal(s.eliminated[1],enemy.length);
 });
 test('invalid actions do not consume a turn',()=>{
   const s=createGame(stats,picks), id=s.current;

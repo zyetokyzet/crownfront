@@ -24,14 +24,14 @@ All characters use articulated 3D geometry. The King and Queen draw on the suppl
 
 1. The King starts with zero allocated points. Allocate up to 16 points across attributes, with a maximum of 8 per attribute. Reset colors and reset stats are independent.
 2. Hover or focus a character to see its skill and base attributes. Choose one, two, or three companions for the opening wave.
-3. Enter the arena. Each field unit gets one activation per initiative cycle, ordered by Speed. A quick banner announces each turn.
+3. Enter the arena. Sides alternate turns; on your turn, freely choose any ready allied piece. Each deployed piece can activate once per cycle, and the activation track shows ready and acted pieces.
 4. Choose Move, Attack, or the unit's skill and click a highlighted square. Attacks and offensive skills require an adjacent enemy, including diagonals. Guard grants a shield and ends the activation. Skills consume shared energy and have individual cooldowns.
 5. When a squad falls, choose one challenger from up to three surviving reserves for the next wave. You may also fight with your King alone for the rest of the cycle and choose again afterward. The AI selects its own challenger.
 6. Each King is immune to damage until eight of their companions have fallen. Once the ward breaks, defeat the opposing King to win. The battle log records damage, effects, waves, and promotions.
 
 The Queen can shift between assault and bulwark stances. Knights bypass castling interception, Rooks can establish a castling ward with Guard, Bishops provide support or curses, and Pawns become Veterans after a knockout. The Field manual in the game explains movement and attributes.
 
-Movement follows each piece's chess geometry, with Kings and Pawns stepping one square in any direction. Support skills have their own ranges. Agility affects initiative and army-wide critical and dodge chances. Energy refills each cycle, and Command increases the pool. The AI evaluates adjacent targets, skills, positions, and reserve choices.
+Movement follows each piece's chess geometry, with Kings and Pawns stepping one square in any direction. Support skills have their own ranges. Agility affects critical and dodge chances. Energy refills each cycle, and Command increases the pool. The AI evaluates adjacent targets, skills, positions, and reserve choices.
 
 ## Tests and files
 
@@ -50,3 +50,6 @@ Run `npm test` to check roster size, legal actions, ward thresholds, wave select
 - `engine.test.mjs` contains automated tests.
 
 Matches live in browser memory and reset on refresh. The server listens only on the local machine.
+
+- `public/piece-icons/` contains transparent front-view renders of every 3D piece, used for roster portraits and in-battle piece icons. To regenerate them, start `npm start` and run `node scripts/bake-piece-icons.mjs` on Windows with Microsoft Edge installed.
+- Squad setup now walks through Queen, Rook, Bishop, Knight, and Pawn selections in order with exact quotas of 1, 2, 2, 2, and 8. Filling a category advances automatically; completing the eight Pawns opens the arena confirmation. The 25-piece roster is saved in this browser.

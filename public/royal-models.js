@@ -7,13 +7,22 @@ const ROYAL_COLORS={navy:0x142c60,blue:0x244b91,deep:0x101e43,gold:0xe0b45d,ligh
   fur:0xf3e9d4,furShade:0xd5c8b6,spot:0x403744,hair:0xd7d9ed,hairShade:0xa2a9ce,
   hairLight:0xf4efff,skin:0xf0c3a9,ink:0x302844,boot:0x27263c,gem:0x2174df};
 
+const QUEENS=new Set(['queen','warqueen','oraclequeen']);
 const hairColors={vanguard:0xa84e38,phantom:0x575078,bastion:0x70503a,siege:0x708298,
   light:0xe6c78b,dark:0x82569d,shield:0x855c45,sapper:0xb26c3d,squire:0x795239,
-  runner:0x39867e,medic:0xa9c7be,guard:0x514051,striker:0x69764b,herald:0xb67a9e};
+  runner:0x39867e,medic:0xa9c7be,guard:0x514051,striker:0x69764b,herald:0xb67a9e,
+  warqueen:0xc57456,oraclequeen:0x91a9d4,warden:0x8e795b,breaker:0xa95f44,
+  oracle:0xa4b7aa,ember:0xc27763,lancer:0x8ca6c9,trickster:0x9873b8,archer:0x9c8a5a,alchemist:0x67a896};
 const hex=s=>parseInt(s.slice(1),16);
 function shade(c,target,amount){return new THREE.Color(c).lerp(new THREE.Color(target),amount).getHex();}
 function palette(type){
-  if(type==='king'||type==='queen')return ROYAL_COLORS;
+  if(type==='warqueen')return {...ROYAL_COLORS,navy:0x222c38,blue:0x31475a,deep:0x131922,
+    gold:0xa9c6d0,lightGold:0xe3f4f6,fur:0x425260,furShade:0x2a3744,spot:0x151c28,
+    hair:0x29394c,hairShade:0x192637,hairLight:0x774252,skin:0xd69f86,boot:0x171c25,gem:0xc6384c};
+  if(type==='oraclequeen')return {...ROYAL_COLORS,navy:0xf4f7fb,blue:0x477dbc,deep:0x0d1d3d,
+    gold:0xc4d3e4,lightGold:0xf0f8ff,fur:0xffffff,furShade:0xc8d6e5,skin:0xf0c3a9,
+    hair:0x538bce,hairShade:0x315988,hairLight:0xb9e0ff,boot:0x344257,gem:0x86d8ff};
+  if(type==='king'||QUEENS.has(type))return ROYAL_COLORS;
   const [metal,cloth,skin]=designs[type],base=hex(cloth),hair=hairColors[type];
   return {...ROYAL_COLORS,navy:base,blue:shade(base,0xffffff,.13),deep:shade(base,0x171526,.48),
     gold:hex(metal),lightGold:shade(hex(metal),0xffe8b3,.35),skin:hex(skin),hair,
@@ -27,7 +36,8 @@ export function applyRoyalAppearance(root,appearance){
   if(!root.royalColorBindings){
     const channels=new Map([
       ...['navy','blue','deep','gem'].map(k=>[ROYAL_COLORS[k],'color1']),
-      ...['fur','furShade','hair','hairShade','hairLight'].map(k=>[ROYAL_COLORS[k],'color2']),
+      ...['fur','furShade'].map(k=>[ROYAL_COLORS[k],'color2']),
+      ...['hair','hairShade','hairLight'].map(k=>[ROYAL_COLORS[k],'hair']),
       ...['gold','lightGold'].map(k=>[ROYAL_COLORS[k],'color3']),
       [ROYAL_COLORS.skin,'skin']
     ]);
@@ -50,9 +60,9 @@ export function applyRoyalAppearance(root,appearance){
     [ROYAL_COLORS.navy,n('color1')],[ROYAL_COLORS.blue,shade(n('color1'),0xffffff,.13)],
     [ROYAL_COLORS.deep,shade(n('color1'),0x171526,.48)],[ROYAL_COLORS.gem,shade(n('color1'),0x75baff,.52)],
     [ROYAL_COLORS.fur,n('color2')],[ROYAL_COLORS.furShade,shade(n('color2'),0x302844,.22)],
-    [ROYAL_COLORS.hair,shade(n('color2'),0xb2bce8,.28)],
-    [ROYAL_COLORS.hairShade,shade(n('color2'),0x585e88,.48)],
-    [ROYAL_COLORS.hairLight,shade(n('color2'),0xffffff,.40)],
+    [ROYAL_COLORS.hair,n('hair')],
+    [ROYAL_COLORS.hairShade,shade(n('hair'),0x302844,.36)],
+    [ROYAL_COLORS.hairLight,shade(n('hair'),0xffffff,.40)],
     [ROYAL_COLORS.gold,n('color3')],[ROYAL_COLORS.lightGold,shade(n('color3'),0xffedb4,.35)],
     [ROYAL_COLORS.skin,n('skin')]
   ]);
@@ -63,12 +73,14 @@ export function applyRoyalAppearance(root,appearance){
 }
 
 export function royalModel(b,u){
-  const queen=u.type==='queen';
-  const royal=queen||u.type==='king',C=palette(u.type);
+  const queen=QUEENS.has(u.type);
+  const warQueen=u.type==='warqueen';
+  const royal=(queen||u.type==='king')&&!warQueen,C=palette(u.type);
   const role=designs[u.type][4],headwear=designs[u.type][3];
-  const robe=queen||['book','runes'].includes(role);
-  const cloaked=royal||['armor','heavy','cloak','book','runes','banner'].includes(role);
-  const armored=['armor','heavy','shield'].includes(role);
+  const iceQueen=u.type==='oraclequeen',juggernaut=u.type==='warden';
+  const robe=(queen&&!iceQueen&&!warQueen)||['book','runes'].includes(role);
+  const cloaked=!juggernaut&&!warQueen&&(royal||['armor','heavy','cloak','book','runes','banner'].includes(role));
+  const armored=warQueen||['armor','heavy','shield'].includes(role);
   const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();
   root.add(body);body.add(head);
   const groups=[body,head];
@@ -159,7 +171,7 @@ export function royalModel(b,u){
     tube(body,C.navy,0,.697,0,.12,.17,.15,.68);
     tube(body,C.gold,0,.626,0,.17,.172,.014,.68,true);
     // Split coat tails over the trousers.
-    for(const s of [-1,1]){
+    if(!juggernaut&&!warQueen)for(const s of [-1,1]){
       const tail=(v,a)=>{
         const r=.12+.055*v;
         return [s*Math.sin(a)*r,.75-.32*v,Math.cos(a)*r*.72-.012*v];
@@ -183,11 +195,11 @@ export function royalModel(b,u){
   const start=1.12,end=Math.PI*2-start;
   const raised=(v,a)=>{const p=capePoint(v,a);p[0]*=1.018;p[2]*=1.025;return p;};
   if(cloaked){
-  surface(cape,capePoint,0,1,start,end,C.navy);
+  surface(cape,capePoint,0,1,start,end,iceQueen?C.deep:C.navy);
   // Pale satin lining is visible inside the open cape.
   surface(cape,(v,a)=>{
     const p=capePoint(v,a);p[0]*=.975;p[2]*=.97;return p;
-  },.035,.925,start+.18,end-.18,0x8793ae);
+  },.035,.925,start+.18,end-.18,iceQueen?C.blue:0x8793ae);
   surface(cape,raised,.93,1,start,end,C.fur);
   for(const [a,d] of [[start,start+.18],[end-.18,end]]){
     surface(cape,raised,0,1,a,d,C.fur);
@@ -230,7 +242,7 @@ export function royalModel(b,u){
     const r=.084+.185*Math.sin(v*Math.PI/2);
     return [Math.sin(a)*r,1.145-.155*v+.018*Math.abs(Math.sin(a))*v,Math.cos(a)*r*.68];
   };
-  if(royal){
+  if(royal&&!iceQueen){
   surface(body,mantle,0,1,.48,Math.PI*2-.48,C.fur);
   line(body,Array.from({length:33},(_,i)=>mantle(1,.48+(Math.PI*2-.96)*i/32)),.009,C.gold,true);
   for(const s of [-1,1]){
@@ -255,7 +267,8 @@ export function royalModel(b,u){
   jewel(body,0,.998,.173,.026);
   }else{
     for(const s of [-1,1]){
-      const pad=oval(body,armored?C.gold:C.blue,s*.176,1.047,0,.085,.058,.087,armored);
+      const padColor=warQueen?(s===-1?C.gold:C.deep):armored?C.gold:C.blue;
+      const pad=oval(body,padColor,s*.176,1.047,0,warQueen&&s===-1?.112:.085,warQueen&&s===-1?.076:.058,warQueen&&s===-1?.103:.087,armored);
       pad.rotation.z=s*.20;
       line(body,[[s*.12,1.048,.073],[s*.18,1.035,.086],[s*.245,1.033,.038]],.006,C.gold,true);
       jewel(body,s*.175,1.055,.084,.014);
@@ -308,6 +321,14 @@ export function royalModel(b,u){
       const flag=mesh(standard,b.geo('court-banner',()=>new THREE.BoxGeometry(.22,.19,.018)),C.navy);
       flag.position.set(.11,.70,0);jewel(standard,0,.84,0,.024);
     }
+    if(s===1&&warQueen){
+      const sword=group(fore,.018,-.205,.045);sword.rotation.z=-.42;
+      tube(sword,0xb8d4df,0,.40,0,.047,.012,.88,.55,true,8);
+      oval(sword,0xe7f6f7,0,.84,0,.017,.028,.014,true);
+      tube(sword,C.gem,0,.008,0,.105,.105,.028,1,true,8);
+      tube(sword,C.deep,0,-.105,0,.023,.023,.19,1,true,8);
+      oval(sword,C.gem,0,-.208,0,.032,.027,.03,true);
+    }
   }
   if(role==='sash'){
     line(body,[[-.13,1.05,.07],[0,.92,.115],[.11,.79,.075]],.025,C.gold,true);
@@ -322,7 +343,7 @@ export function royalModel(b,u){
     }
   }
   head.position.set(0,1.265,0);
-  head.scale.setScalar(.82);
+  head.scale.setScalar(juggernaut?1:.82);
   // Tapered jaw and cheek planes.
   const face=(v,a)=>{
     const y=-.145+.29*v;
@@ -379,14 +400,14 @@ export function royalModel(b,u){
     lock(head,[[s*.065,.12,.065],[s*.095,.075,.072],[s*.106,.005,.055],[s*.095,-.075,.043]],.024,.016,C.hairShade);
     lock(head,[[s*.069,.12,.067],[s*.101,.07,.078],[s*.110,.012,.061],[s*.103,-.057,.046]],.015,.012,C.hairLight);
   }
-  const length=queen||['runes','cloak'].includes(role)?.37:.15;
+  const length=warQueen?.72:iceQueen?.58:queen||['runes','cloak'].includes(role)?.37:.15;
   for(let i=0;i<13;i++){
     const a=Math.PI*.44+i*Math.PI*1.12/12;
     const x=Math.sin(a)*.092,z=Math.cos(a)*.10;
     lock(hairSwing,[[x*.85,.08,z],[x*1.12,-.04,z-.018],[x*1.15,-length*.65,z-.045],[x*.95,-length,z-.055]],.028,.018,i%3===0?C.hairShade:C.hair);
   }
   }
-  if(royal){
+  if(royal&&!iceQueen){
   // Velvet crown, arched gold framework and sapphire jewels.
   tube(head,C.gold,0,.143,0,.109,.108,.036,.91,true);
   tube(head,C.deep,0,.149,0,.110,.110,.016,.92);
@@ -403,8 +424,19 @@ export function royalModel(b,u){
   oval(head,C.gold,0,.255,0,.019,.02,.019,true);
   tube(head,C.gold,0,.28,0,.005,.008,.037,1,true,8);
   oval(head,C.gold,0,.286,0,.019,.006,.009,true);
+  }else if(iceQueen){
+    // Original winter officer cap with a pale crown, blue band and frost crest.
+    oval(head,C.fur,0,.139,-.015,.116,.087,.112);
+    tube(head,C.fur,0,.116,-.015,.101,.109,.092,.98);
+    oval(head,C.deep,0,.078,.035,.137,.021,.092,true);
+    tube(head,C.blue,0,.096,.006,.108,.114,.030,.98);
+    line(head,[[0,.082,.124],[0,.126,.132],[0,.153,.121]],.008,C.lightGold,true);
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      line(head,[[0,.122,.135],[Math.sin(a)*.028,.122+Math.cos(a)*.028,.132]],.005,C.lightGold,true);
+    }
   }else if(['helm','greathelm','visor'].includes(headwear)){
-    oval(head,C.gold,0,.084,-.012,.117,.104,.119,true);
+    oval(head,juggernaut?C.deep:C.gold,0,.084,-.012,.117,.104,.119,true);
     tube(head,C.deep,0,.041,-.012,.11,.112,.029,.99);
     if(headwear!=='helm'){
       const visor=oval(head,C.gold,0,-.014,.060,.107,.105,.071,true);
@@ -430,11 +462,41 @@ export function royalModel(b,u){
   }else{
     tube(head,C.navy,0,.138,-.012,.096,.113,.065,.96);
     tube(head,C.gold,0,.107,-.012,.113,.114,.012,.96,true);
+    if(warQueen){
+      oval(head,C.deep,0,.145,.09,.044,.032,.019,true);
+      jewel(head,0,.145,.112,.023);
+    }
     if(headwear==='goggles')for(const s of [-1,1]){
       oval(head,C.gold,s*.049,.113,.091,.039,.034,.019,true);
       oval(head,C.gem,s*.049,.113,.107,.026,.023,.012,true);
     }
     if(headwear==='band')line(head,[[.09,.13,-.07],[.14,.10,-.13],[.17,.03,-.19]],.015,C.navy);
+  }
+  if(juggernaut){
+    body.scale.set(1.65,1.12,1.25);body.position.y=.045;
+    oval(body,0x343c48,0,.961,.101,.198,.172,.075,true);
+    for(const s of [-1,1]){
+      const pec=oval(body,0x4b5663,s*.084,.973,.153,.092,.074,.042,true);
+      pec.rotation.z=-s*.16;
+    }
+    line(body,[[-.16,.89,.128],[0,.925,.179],[.16,.89,.128]],.013,0xd93248,true);
+    for(const s of [-1,1]){
+      const pauldron=oval(body,C.deep,s*.205,1.043,-.006,.135,.108,.125);
+      pauldron.rotation.z=s*.12;
+      oval(body,C.gold,s*.205,1.044,.075,.112,.077,.073,true);
+      tube(arms[s===-1?0:1],C.deep,0,-.035,0,.086,.09,.125,1.05,true);
+    }
+    // Broad chest and gauntlets give the Rook a hulking, brawler silhouette.
+    for(const s of [-1,1]){
+      const muscle=oval(body,C.deep,s*.066,.958,.112,.079,.073,.038);
+      muscle.rotation.z=-s*.22;
+      line(body,[[s*.012,.995,.145],[s*.075,.966,.151],[s*.117,.924,.138]],.009,0xd93248,true);
+    }
+    for(const arm of arms)arm.scale.set(1.23,1.12,1.2);
+    // Red crossed face straps and oversized dark gauntlets define the masked bruiser.
+    line(head,[[-.085,.075,.118],[.082,-.080,.119]],.013,0xd93248,true);
+    line(head,[[.085,.075,.118],[-.082,-.080,.119]],.013,0xd93248,true);
+    for(const arm of arms)oval(arm,C.deep,0,-.243,.006,.076,.079,.070,true);
   }
   // Batch each rigid group by material to keep the board responsive.
   for(const g of groups)batchRoyal(b,g,u.type);
@@ -486,7 +548,7 @@ function batchRoyal(b,g,type){
   }
 }
 export function idleRoyal(root,t,weight=1){
-  const rates={king:.78,queen:1.1,vanguard:1.4,phantom:.8,bastion:.55,siege:.7,light:.9,dark:1,
+  const rates={king:.78,queen:1.1,warqueen:.72,oraclequeen:.92,vanguard:1.4,phantom:.8,bastion:.55,siege:.7,warden:.48,
     shield:.8,sapper:1.7,squire:1.2,runner:2,medic:.95,guard:.65,striker:1.5,herald:1.1};
   const p=root.userData.parts,phase=t*.001*(rates[root.userData.type]||1);
   const wave=Math.sin(phase*2),flourish=Math.pow(Math.max(0,Math.sin(phase*.85)),10)*weight;
@@ -512,5 +574,8 @@ export function idleRoyal(root,t,weight=1){
     case 'sapper':p.head.rotation.z+=flourish*.13;break;
     case 'striker':p.head.rotation.y+=flourish*.20;break;
     case 'herald':p.arms[1].rotation.z+=flourish*.12;break;
+    case 'warden':p.arms[0].rotation.z-=flourish*.18;p.body.rotation.x=wave*.008*weight;break;
+    case 'warqueen':p.arms[1].rotation.z+=flourish*.11;p.head.rotation.y-=flourish*.1;break;
+    case 'oraclequeen':p.head.rotation.y+=flourish*.08;p.arms[1].rotation.x-=flourish*.10;break;
   }
 }
