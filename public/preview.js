@@ -1,0 +1,108 @@
+import * as THREE from './vendor/three.module.js';
+import {ArenaScene} from './scene.js';
+import {idleAnime} from './anime-models.js';
+import {applyRoyalAppearance} from './royal-models.js';
+
+export class CharacterPreview {
+  constructor(onManual=()=>{}){
+    this.builder=Object.create(ArenaScene.prototype);
+    this.builder.materials=new Map();this.builder.geometries=new Map();
+    this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+    this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+    this.renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure=1.05;
+    this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    this.canvas=this.renderer.domElement;this.canvas.className='preview-canvas';
+    this.canvas.setAttribute('aria-label','3D character preview. Drag horizontally and vertically to orbit.');
+    this.scene=new THREE.Scene();this.camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,30);
+    this.elevation=.12;this.targetElevation=.12;this.updateCamera();
+    this.scene.add(new THREE.HemisphereLight(0xffe4be,0x48618a,1.8));
+    const key=new THREE.DirectionalLight(0xffdfad,2.6);key.position.set(2,4,3);key.castShadow=true;
+    key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;key.shadow.normalBias=.015;
+    Object.assign(key.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.1,far:12});this.scene.add(key);
+    const rim=new THREE.DirectionalLight(0x83adff,2.3);rim.position.set(-3,2,-3);this.scene.add(rim);
+    this.turntable=new THREE.Group();this.scene.add(this.turntable);
+    const b=this.builder;
+    b.cone(this.scene,.65,.71,.13,0x142746,0,-.18,0,48,.25);
+    b.cone(this.scene,.67,.67,.035,0xd8a84f,0,-.10,0,48,.65);
+    b.cone(this.scene,.60,.65,.07,0x284975,0,-.055,0,48,.25);
+    b.ring(this.scene,.57,.012,0xe2ba6d,-.012);
+    this.angle=.3;this.targetAngle=.3;this.auto=true;this.key='';this.running=true;
+    this.observer=new ResizeObserver(()=>this.resize());
+    let drag=null;
+    this.canvas.addEventListener('pointerdown',e=>{
+      drag={x:e.clientX,y:e.clientY,angle:this.targetAngle,elevation:this.targetElevation};this.auto=false;onManual();this.canvas.setPointerCapture(e.pointerId);
+    });
+    this.canvas.addEventListener('pointermove',e=>{if(drag){
+      this.targetAngle=drag.angle+(e.clientX-drag.x)*.009;
+      this.targetElevation=Math.max(-1.48,Math.min(1.48,drag.elevation+(e.clientY-drag.y)*.008));
+    }});
+    for(const event of ['pointerup','pointercancel'])this.canvas.addEventListener(event,()=>{drag=null;});
+  }
+  mount(host,type,appearance){
+    if(this.host!==host){this.observer.disconnect();this.host=host;host.append(this.canvas);this.observer.observe(host);this.resize();}
+    const key=type;
+    if(key!==this.key){
+      if(this.model){this.turntable.remove(this.model);this.releaseModel();}
+      if(type!==this.type){this.angle=this.targetAngle=.3;this.elevation=this.targetElevation=.12;}
+      this.type=type;this.key=key;
+      this.model=this.builder.model({type,side:0,appearance});
+      for(const child of [...this.model.children])if(child.isMesh)this.model.remove(child);
+      this.model.rotation.y=0;this.model.position.y=type==='king'||type==='queen'?-.12:-.10;this.turntable.add(this.model);
+    }else if(this.model)applyRoyalAppearance(this.model,appearance);
+    if(!this.frame)this.frame=requestAnimationFrame(t=>this.animate(t));
+  }
+  setAppearance(appearance){if(this.model)applyRoyalAppearance(this.model,appearance);}
+  resize(){
+    if(!this.host)return;
+    const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;
+    this.renderer.setSize(w,h,false);
+    const a=w/h,half=Math.max(1.02,1.02/a);
+    Object.assign(this.camera,{left:-half*a,right:half*a,top:half,bottom:-half});
+    this.camera.updateProjectionMatrix();
+  }
+  rotate(delta){this.auto=false;this.targetAngle+=delta;}
+  updateCamera(){
+    const e=this.elevation;
+    this.camera.position.set(0,.76+4*Math.sin(e),4*Math.cos(e));
+    this.camera.lookAt(0,.76,0);this.camera.updateMatrixWorld();
+    for(const child of this.scene.children)if(child.isMesh)child.visible=e>-.65;
+  }
+  reset(){this.setView('front');}
+  setView(view){
+    this.auto=false;
+    if(view==='top'||view==='bottom'){this.targetElevation=view==='top'?1.48:-1.48;return;}
+    this.targetElevation=.12;
+    const angle=({front:0,right:-Math.PI/2,back:Math.PI,left:Math.PI/2})[view]??0;
+    this.targetAngle=this.angle+Math.atan2(Math.sin(angle-this.angle),Math.cos(angle-this.angle));
+  }
+  animate(t){
+    if(!this.running)return;
+    const dt=Math.min(50,t-(this.previous||t));this.previous=t;
+    if(this.auto)this.targetAngle+=dt*.00035;
+    const ease=1-Math.exp(-dt*.018);
+    this.angle+=(this.targetAngle-this.angle)*ease;
+    this.elevation+=(this.targetElevation-this.elevation)*ease;
+    this.updateCamera();
+    this.turntable.rotation.y=this.angle;
+    if(this.model)idleAnime(this.model,t);
+    this.renderer.render(this.scene,this.camera);
+    this.frame=requestAnimationFrame(n=>this.animate(n));
+  }
+  releaseModel(){
+    if(!this.model)return;
+    const sharedGeo=new Set(this.builder.geometries.values()),sharedMat=new Set(this.builder.materials.values());
+    const geometries=new Set(),materials=new Set();
+    this.model.traverse(o=>{if(o.geometry&&!sharedGeo.has(o.geometry))geometries.add(o.geometry);if(o.material&&!sharedMat.has(o.material))materials.add(o.material);});
+    for(const g of geometries)g.dispose();for(const m of materials)m.dispose();
+  }
+  dispose(){
+    this.running=false;cancelAnimationFrame(this.frame);this.observer.disconnect();
+    this.releaseModel();
+    for(const g of this.builder.geometries.values())g.dispose();
+    for(const m of this.builder.materials.values())m.dispose();
+    this.builder.animeRamp?.dispose();
+    this.renderer.dispose();this.canvas.remove();
+  }
+}
