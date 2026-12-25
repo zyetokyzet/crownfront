@@ -8,8 +8,8 @@ r.setPixelRatio(1);r.setSize(240,300);r.outputColorSpace=T.SRGBColorSpace;r.tone
 const s=new T.Scene();s.add(new T.HemisphereLight(0xffe8d1,0x536176,2.2));
 const k=new T.DirectionalLight(0xffe1ad,3);k.position.set(-3,5,5);s.add(k);
 const rim=new T.DirectionalLight(0x83adff,1.4);rim.position.set(3,3,-4);s.add(rim);
-window.renderUnit=type=>{
- const root=animeModel(b,{type,side:0});
+window.renderUnit=(type,outfit)=>{
+ const root=animeModel(b,{type,side:0,outfit});
  for(const o of [...root.children])if(o.isMesh)root.remove(o);
  s.add(root);root.updateMatrixWorld(true);
  const camera=new T.OrthographicCamera(-.78,.78,.98,-.98,.1,20);

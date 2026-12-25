@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#192a40"/><stop offset="1" stop-color="#0e1724"/></linearGradient>
+    <linearGradient id="stone"><stop stop-color="#111c2b"/><stop offset=".48" stop-color="#334257"/><stop offset="1" stop-color="#101a28"/></linearGradient>
+    <linearGradient id="banner" x2="1" y2="1"><stop stop-color="#263f68"/><stop offset="1" stop-color="#152440"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#6e82a0" stop-opacity=".35"/><stop offset="1" stop-color="#25364c" stop-opacity="0"/></radialGradient>
+    <g id="arch" fill="none" stroke-linejoin="round">
+      <path d="M-145 590V205Q-145 100 0 12Q145 100 145 205V590" stroke="#101a28" stroke-width="36"/>
+      <path d="M-145 590V205Q-145 100 0 12Q145 100 145 205V590" stroke="#39475a" stroke-width="21"/>
+      <path d="M-133 580V208Q-133 112 0 30Q133 112 133 208V580" stroke="#5d5b58" stroke-width="2"/>
+      <path d="M-154 590V207Q-154 96 0 2Q154 96 154 207V590" stroke="#222e40" stroke-width="4"/>
+    </g>
+    <g id="column">
+      <path d="M-22 190H22L28 650H-28Z" fill="url(#stone)"/>
+      <path d="M-28 192H28L34 177H-34Z M-32 639H32L39 659H-39Z M-40 660H40V677H-40Z" fill="#253448"/>
+      <path d="M-25 194H25M-32 644H32M-38 662H38" stroke="#75664e" stroke-opacity=".45" stroke-width="3"/>
+      <path d="M-12 205L-16 627M0 205V627M12 205L16 627" stroke="#435167" stroke-opacity=".45" stroke-width="3"/>
+    </g>
+    <g id="standard">
+      <path d="M-52 0H52L46 220 0 254-46 220Z" fill="url(#banner)" stroke="#73664f" stroke-width="3"/>
+      <path d="M-43 9H43L38 212 0 240-38 212Z" fill="none" stroke="#586077" stroke-width="2"/>
+      <path d="M-25 98l12 12 13-29 13 29 12-12-6 33h-38z M-18 139h36" fill="none" stroke="#99815a" stroke-opacity=".7" stroke-width="3"/>
+      <path d="M-60 0H60" stroke="#8a7655" stroke-width="5"/>
+    </g>
+  </defs>
+  <path fill="url(#wall)" d="M0 0h1600v900H0z"/>
+  <ellipse cx="800" cy="230" rx="710" ry="410" fill="url(#light)"/>
+  <g opacity=".72">
+    <use href="#arch" x="-20" y="20"/><use href="#arch" x="285" y="20"/><use href="#arch" x="590" y="20"/>
+    <use href="#arch" x="895" y="20"/><use href="#arch" x="1200" y="20"/><use href="#arch" x="1505" y="20"/>
+    <use href="#column" x="132"/><use href="#column" x="437"/><use href="#column" x="742"/>
+    <use href="#column" x="1047"/><use href="#column" x="1352"/>
+    <use href="#standard" x="285" y="78"/><use href="#standard" x="1200" y="78"/>
+  </g>
+  <path d="M0 650Q800 600 1600 650V900H0Z" fill="#101a28"/>
+  <g stroke="#536078" stroke-opacity=".25" fill="none" stroke-width="2">
+    <path d="M0 674Q800 620 1600 674M0 714Q800 646 1600 714M0 775Q800 688 1600 775M0 860Q800 747 1600 860"/>
+    <path d="M800 628L-100 900M800 628L250 900M800 628L520 900M800 628L800 900M800 628L1080 900M800 628L1350 900M800 628L1700 900"/>
+  </g>
+</svg>

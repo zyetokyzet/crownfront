@@ -87,6 +87,8 @@ export function applyRoyalAppearance(root,appearance){
 }
 
 export function royalModel(b,u){
+  const surface=(parent,fn,v0,v1,a0,a1,color,nv=16,na=48)=>
+    sculptSurface(parent,fn,v0,v1,a0,a1,color,nv,na,royalRamp(b));
   const queen=QUEENS.has(u.type);
   const warQueen=u.type==='warqueen';
   const outfit=u.type==='king'?(u.outfit||'crown-regalia'):'crown-regalia';
@@ -128,6 +130,17 @@ export function royalModel(b,u){
   function jewel(p,x,y,z,r){
     const m=mesh(p,b.geo('royal-jewel',()=>new THREE.OctahedronGeometry(1)),C.gem,true);
     m.position.set(x,y,z);m.scale.set(r,r*1.45,r*.65);return m;
+  }
+  // A curved, tapered plate rather than a scaled sphere. The raised centre
+  // catches a single graphic highlight under the directional light.
+  function crestPlate(p,c,x,y,z,w,h,depth,metal=true){
+    const outline=[[-.5,.38],[0,.5],[.5,.38],[.42,-.13],[0,-.5],[-.42,-.13]];
+    const vertices=[0,0,depth],indices=[];
+    for(const [a,d] of outline)vertices.push(a*w,d*h,0);
+    for(let i=0;i<outline.length;i++)indices.push(0,1+(i+1)%outline.length,1+i);
+    const geo=new THREE.BufferGeometry();geo.setIndex(indices);
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();
+    const m=mesh(p,geo,c,metal);m.position.set(x,y,z);return m;
   }
   // Legs and layered boots.
   const legs=[];
@@ -221,6 +234,26 @@ export function royalModel(b,u){
       for(let i=0;i<3;i++)oval(body,C.furShade,s*(.12+i*.026),1.06,.068,.008,.014,.008);
     }
     jewel(body,0,.977,.136,.027);
+  }
+  // Broad heraldic forms remain legible at the tactical camera's distance.
+  if(royal||armored){
+    crestPlate(body,doomArmor?C.armor:C.gold,0,.964,.129,.070,.098,.012);
+    jewel(body,0,.966,.145,.018);
+  }
+  if(!royal&&!juggernaut){
+    const heavy=['bastion','siege','breaker','guard','vanguard','lancer'].includes(u.type);
+    if(heavy)for(const s of [-1,1]){
+      const plate=crestPlate(body,C.gold,s*.168,1.032,.075,.092,.104,.022);
+      plate.rotation.z=s*.22;
+      const inset=crestPlate(body,C.navy,s*.168,1.035,.082,.065,.075,.019,false);
+      inset.rotation.z=s*.22;
+    }
+    if(['light','dark','oracle','ember'].includes(u.type)){
+      for(const s of [-1,1]){
+        line(body,[[s*.07,1.075,.075],[s*.115,.965,.094],[s*.105,.835,.077]],.012,C.fur);
+        jewel(body,s*.10,.86,.091,.014);
+      }
+    }
   }
   tube(body,C.skin,0,1.096,0,.055,.059,.105,.88);
   tube(body,C.navy,0,1.081,0,.080,.087,.082,.88);
@@ -421,6 +454,12 @@ export function royalModel(b,u){
     }
   }
   oval(head,C.skin,0,-.018,.112,.014,.022,.021);
+  // Graphic cheek planes and a small nose bridge support the anime face.
+  for(const s of [-1,1]){
+    const cheek=oval(head,shade(C.skin,0xc36e62,.22),s*.062,-.034,.094,.022,.006,.004);
+    cheek.rotation.z=s*.14;
+  }
+  oval(head,C.skin,0,.002,.107,.010,.027,.012);
   line(head,[[-.020,-.070,.099],[0,-.071,.105],[.020,-.070,.099]],.0025,0xa85f65);
   const hairSwing=group(head,0,.03,-.078);
   // Curved tapered locks, with broad surfaces and fine highlights.
@@ -448,6 +487,10 @@ export function royalModel(b,u){
   for(let i=0;i<11;i++){
     const x=(i-5)*.018,sg=x<-.025?-1:1;
     lock(head,[[x*.7-.018,.125,.033],[x-.012,.093,.098],[x+sg*.015,.054,.105],[x+sg*.027,.018+Math.abs(x+.025)*.30,.094]],.022,.013,i%3?C.hair:C.hairLight);
+  }
+  for(let i=0;i<5;i++){
+    const x=(i-2)*.034;
+    lock(head,[[x-.02,.141,-.012],[x-.01,.15,.027],[x,.128,.067],[x+.012,.102,.088]],.007,.004,C.hairLight);
   }
   // Asymmetric locks frame the face and sweep across the temple.
   for(const s of [-1,1]){
@@ -604,7 +647,7 @@ function royalRamp(b){
   }
   return b.animeRamp;
 }
-function surface(parent,fn,v0,v1,a0,a1,color,nv=16,na=48){
+function sculptSurface(parent,fn,v0,v1,a0,a1,color,nv,na,ramp){
   const p=[],idx=[];
   for(let i=0;i<=nv;i++)for(let j=0;j<=na;j++){
     p.push(...fn(v0+(v1-v0)*i/nv,a0+(a1-a0)*j/na));
@@ -612,7 +655,7 @@ function surface(parent,fn,v0,v1,a0,a1,color,nv=16,na=48){
   }
   const g=new THREE.BufferGeometry();g.setIndex(idx);g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();
   // Surface winding differs between the cape and face, so render both sides.
-  const m=new THREE.Mesh(g,new THREE.MeshToonMaterial({color,side:THREE.DoubleSide}));
+  const m=new THREE.Mesh(g,new THREE.MeshToonMaterial({color,side:THREE.DoubleSide,gradientMap:ramp}));
   m.castShadow=true;parent.add(m);return m;
 }
 function batchRoyal(b,g,type){
@@ -637,7 +680,8 @@ function batchRoyal(b,g,type){
 }
 export function idleRoyal(root,t,weight=1){
   const rates={king:.78,queen:1.1,warqueen:.72,oraclequeen:.92,vanguard:1.4,phantom:.8,bastion:.55,siege:.7,warden:.48,
-    shield:.8,sapper:1.7,squire:1.2,runner:2,medic:.95,guard:.65,striker:1.5,herald:1.1};
+    light:.88,dark:.76,shield:.8,sapper:1.7,squire:1.2,runner:2,medic:.95,guard:.65,striker:1.5,herald:1.1,
+    breaker:1.25,oracle:.84,ember:1.32,lancer:1.45,trickster:1.15,archer:1.05,alchemist:1.55};
   const p=root.userData.parts,phase=t*.001*(rates[root.userData.type]||1);
   const wave=Math.sin(phase*2),flourish=Math.pow(Math.max(0,Math.sin(phase*.85)),10)*weight;
   p.body.position.y=wave*.006*weight;
@@ -665,5 +709,14 @@ export function idleRoyal(root,t,weight=1){
     case 'warden':p.arms[0].rotation.z-=flourish*.18;p.body.rotation.x=wave*.008*weight;break;
     case 'warqueen':p.arms[1].rotation.z+=flourish*.11;p.head.rotation.y-=flourish*.1;break;
     case 'oraclequeen':p.head.rotation.y+=flourish*.08;p.arms[1].rotation.x-=flourish*.10;break;
+    case 'king':p.head.rotation.y+=flourish*.09;break;
+    case 'queen':p.head.rotation.z+=flourish*.065;break;
+    case 'breaker':case 'lancer':p.body.rotation.y+=flourish*.065;break;
+    case 'oracle':case 'light':p.head.rotation.x=flourish*.085;break;
+    case 'ember':case 'alchemist':p.arms[0].rotation.x-=flourish*.14;break;
+    case 'trickster':p.head.rotation.z+=flourish*.12;break;
+    case 'archer':p.arms[1].rotation.x-=flourish*.13;break;
+    case 'shield':p.arms[0].rotation.x-=flourish*.08;break;
+    case 'squire':p.head.rotation.x=flourish*.10;break;
   }
 }

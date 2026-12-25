@@ -2,6 +2,9 @@ import {TYPES,ROSTER,createGame,field,bench,king,current,available,selectUnit,ta
 import {renderPreparation,GROUPS,GROUP_ORDER,GROUP_QUOTAS} from './preparation.js';
 import {DEFAULT_APPEARANCE,ENEMY_APPEARANCE,COLOR_FIELDS,normalizeAppearance,validHex} from './appearance.js';
 import {KING_OUTFITS} from './outfits.js';
+import {SHOP_CATALOG,STARTER_PIECES,renderShop} from './shop.js';
+import {entranceActive,playEntrance} from './entrance.js';
+import {MATCH_KEY,encodeMatch,decodeMatch} from './match-save.js';
 const app=document.querySelector('#app');
 const shapes={
   king:'<path d="M27 10h10v5h5v6h-5v8l8-3 5 7-8 16H22l-8-16 5-7 8 3v-8h-5v-6h5z"/>',
@@ -18,16 +21,43 @@ document.querySelector('#crest').innerHTML='<svg viewBox="0 0 64 64" aria-hidden
 const zero=()=>({might:0,vit:0,cmd:0,agi:0});
 function loadSaved(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
 function save(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
+function clearMatch(){try{localStorage.removeItem(MATCH_KEY);}catch{}}
+function saveMatch(){
+  if(!game)return;
+  if(game.winner!==null){clearMatch();return;}
+  try{localStorage.setItem(MATCH_KEY,encodeMatch(game,{picks,mode,view}));}catch{}
+}
 const stats=zero(),storedStats=loadSaved('crownfront.kingStats.v1');
 for(const key of Object.keys(stats))if(Number.isInteger(storedStats?.[key])&&storedStats[key]>=0&&storedStats[key]<=8)stats[key]=storedStats[key];
 if(Object.values(stats).reduce((a,b)=>a+b,0)>16)Object.assign(stats,zero());
 let appearance=normalizeAppearance(loadSaved('crownfront.royalPalette.v2'));
 let kingOutfit=KING_OUTFITS.some(item=>item.id===loadSaved('crownfront.kingOutfit.v1'))?loadSaved('crownfront.kingOutfit.v1'):'crown-regalia';
-function loadRoster(){try{const v=JSON.parse(localStorage.getItem('crownfront.roster.v1'));if(Array.isArray(v))return ROSTER.filter(t=>v.includes(t)).slice(0,15);}catch{}return ['queen','bastion','siege','light','dark','vanguard','phantom','shield','sapper','squire','runner','medic','guard','striker','herald'];}
+let ownedPieces=loadSaved('crownfront.ownedPieces.v1');
+if(!Array.isArray(ownedPieces)){ownedPieces=[...STARTER_PIECES];save('crownfront.ownedPieces.v1',ownedPieces);}
+ownedPieces=ROSTER.filter(t=>ownedPieces.includes(t));
+let ownedOutfits=loadSaved('crownfront.ownedOutfits.v1');
+if(!Array.isArray(ownedOutfits)){ownedOutfits=['crown-regalia'];save('crownfront.ownedOutfits.v1',ownedOutfits);}
+let gems=loadSaved('crownfront.gems.v1');if(!Number.isFinite(gems)){gems=1200;save('crownfront.gems.v1',gems);}
+function loadRoster(){try{const v=JSON.parse(localStorage.getItem('crownfront.roster.v1'));if(Array.isArray(v))return ROSTER.filter(t=>v.includes(t)&&ownedPieces.includes(t)).slice(0,15);}catch{}return STARTER_PIECES;}
 let picks=loadRoster(), game=null, mode='move', swapPick=null, swapOut=null, timer=null;
 let view='3d', arena=null, sceneLoading=null;
 let lastBanner='';
-let stage='king', group='queen', previewType='queen', preview=null, previewLoading=null, arenaPrompt=false, arenaPromptDismissed=false;
+let stage='king', shopReturnStage='king', group='queen', previewType='queen', preview=null, previewLoading=null, arenaPrompt=false, arenaPromptDismissed=false;
+let shopReturnScroll=0;
+function openRoyalShop(){
+  if(stage!=='king'&&stage!=='squad')return;
+  shopReturnStage=stage;shopReturnScroll=window.scrollY;
+  stage='shop';setup();window.scrollTo(0,0);
+}
+function returnFromShop(){
+  if(stage!=='shop')return;
+  stage=shopReturnStage==='squad'?'squad':'king';
+  setup();
+  requestAnimationFrame(()=>{
+    window.scrollTo({top:shopReturnScroll,behavior:'instant'});
+    document.querySelector('#openShop')?.focus({preventScroll:true});
+  });
+}
 const selectedType=key=>GROUPS[key][1].find(t=>picks.includes(t))||GROUPS[key][1][0];
 function mountPreview(){
   const attach=Module=>{
@@ -95,8 +125,44 @@ document.addEventListener('focusin',e=>{const el=e.target.closest('[data-unit]')
 document.addEventListener('focusout',hideTip);
 document.addEventListener('scroll',hideTip,true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();});
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('#resumeMatch').open)return;
+  if(entranceActive())return;
+  if(e.key==='Escape'){
+    if(document.querySelector('#manual').open){document.querySelector('#manual').close();e.preventDefault();return;}
+    if(stage==='shop'){returnFromShop();e.preventDefault();return;}
+    if(stage==='squad'){
+      const index=GROUP_ORDER.indexOf(group);
+      arenaPrompt=false;
+      if(index>0){group=GROUP_ORDER[index-1];previewType=selectedType(group);}
+      else stage='king';
+      setup();window.scrollTo(0,0);e.preventDefault();return;
+    }
+    if(game&&game.turnSide===0&&game.winner===null&&!game.draft&&current(game)){
+      mode='move';renderBattle();e.preventDefault();
+    }
+    return;
+  }
+  const target=e.target;
+  if(target instanceof HTMLElement&&(target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(target.tagName)))return;
+  if(document.querySelector('#manual').open)return;
+  if(!game||game.turnSide!==0||game.winner!==null||game.draft)return;
+  const key=e.key.toLowerCase();
+  if(['1','m'].includes(key)){mode='move';}
+  else if(['2','a'].includes(key)){mode='attack';}
+  else if(['3','s'].includes(key)){mode='skill';}
+  else if(['4','g'].includes(key)){if(current(game)){perform('guard');}return;}
+  else if(['arrowup','arrowdown','arrowleft','arrowright'].includes(key)){
+    const cell=target.closest?.('.square');if(!cell)return;
+    const x=Number(cell.dataset.x),y=Number(cell.dataset.y),d={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]}[key];
+    const next=document.querySelector(`.square[data-x="${(x+d[0]+8)%8}"][data-y="${(y+d[1]+8)%8}"]`);
+    next?.focus();e.preventDefault();return;
+  }else return;
+  e.preventDefault();swapPick=null;swapOut=null;renderBattle();
+});
 function setup(){
   clearTimeout(timer);game=null;hideTip();
+  document.querySelector('#openShop').hidden=stage==='shop';
   const squadComplete=picks.length===15&&GROUP_ORDER.every(key=>GROUPS[key][1].filter(t=>picks.includes(t)).length===GROUP_QUOTAS[key]);
   arenaPrompt=stage==='squad'&&squadComplete&&!arenaPromptDismissed;
   if(stage==='squad'){
@@ -104,7 +170,8 @@ function setup(){
     if(!GROUPS[group][1].includes(previewType)||(!picks.includes(previewType)&&picks.includes(selected)))previewType=selected;
   }
   if(arena){arena.dispose();arena=null;}
-  app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,outfit:kingOutfit,arenaPrompt});
+  if(stage==='shop')app.innerHTML=renderShop({gems,ownedPieces,ownedOutfits,equipped:kingOutfit});
+  else app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,outfit:kingOutfit,ownedPieces,ownedOutfits,arenaPrompt});
   mountPreview();
 }
 function start(){
@@ -141,7 +208,7 @@ function board(){
 }
 function activationTrack(){
   const readyCount=side=>available(game,side).filter(v=>game.current!==v.id).length;
-  return `<section class="panel activation-track"><div class="section-heading"><div><span class="eyebrow">FREE ACTIVATIONS · CYCLE ${game.round}</span><h2>Choose who acts</h2></div><span class="pill">${game.turnSide===0?'Your turn':'Enemy turn'}</span></div>
+  return `<section class="panel activation-track"><div class="section-heading"><div><span class="eyebrow">FREE ACTIVATIONS · CYCLE ${game.round}</span><h2>Choose who acts</h2></div><span class="pill">${game.turnSide===0?'Your turn':'Enemy turn'}</span></div><p class="hint">Click a ready ally on the board to switch pieces. You can also use the portraits below.</p>
     <div class="activation-lanes">${[0,1].map(side=>`<div class="activation-lane ${game.turnSide===side?'current-side':''}"><span class="eyebrow">${side?'ENEMY':'YOUR'} PIECES · ${readyCount(side)} READY</span><div class="activation-pieces">${field(game,side).map(v=>{
       const chosen=game.current===v.id,acted=game.activated[side].has(v.id),ready=!acted&&!chosen;
       const select=side===0&&game.turnSide===0&&ready?`data-select-unit="${v.id}"`:'';
@@ -164,6 +231,8 @@ function draftPanel(){
 }
 function renderBattle(){
   if(!game)return;
+  saveMatch();
+  document.querySelector('#openShop').hidden=true;
   hideTip();
   const u=current(game), human=game.turnSide===0&&game.winner===null;
   const t=u?TYPES[u.type]:null;
@@ -175,12 +244,13 @@ function renderBattle(){
   const rightContent=game.winner!==null?`<div class="eyebrow">MATCH COMPLETE</div><h2 class="result">${game.winner===0?'Victory':'Defeat'}</h2><p>${game.winner===0?'The enemy King has fallen.':'Your King has fallen.'}</p><button id="newGame" class="primary">New match</button>`:
     game.draft?draftPanel():!human?'<span class="eyebrow">ENEMY TURN</span><p class="hint thinking">Opponent is choosing a piece and action…</p>':!u?`<span class="eyebrow">YOUR TURN · FREE SELECTION</span><h2>Select a piece</h2><p class="hint">Choose any ready allied piece on the board or in the allied field list. It can act once this cycle.</p><span class="pill">${available(game,0).length} ready to activate</span>`:
     `<span class="eyebrow">YOUR ACTIVATION</span><div class="acting-unit ally" tabindex="0" ${unitAttrs(u.type)}><span class="mini-icon">${icon(u.type)}</span><div><h2>${u.name}</h2><small>SPD ${u.spd} · ${u.hp} HP</small></div></div>
-      <div class="action-list"><button data-mode="move" class="${mode==='move'?'chosen':''}"><b>Move</b><small>Reposition</small></button>
-      <button data-mode="attack" class="${mode==='attack'?'chosen':''}"><b>Attack</b><small>${u.atk} base damage</small></button>
-      <button data-mode="skill" class="${mode==='skill'?'chosen':''}" ${canSkill?'':'disabled'}><b>${t.skill}</b><small>${u.cd?'Cooldown '+u.cd:t.cost+' energy'}</small></button>
-      <button data-do="guard"><b>Guard</b><small>Gain shield</small></button>
+      <div class="action-list"><button data-mode="move" class="${mode==='move'?'chosen':''}" title="Move · 1 or M"><b>Move <kbd>1</kbd></b><small>Reposition</small></button>
+      <button data-mode="attack" class="${mode==='attack'?'chosen':''}" title="Attack · 2 or A"><b>Attack <kbd>2</kbd></b><small>${u.atk} base damage</small></button>
+      <button data-mode="skill" class="${mode==='skill'?'chosen':''}" ${canSkill?'':'disabled'} title="Unique skill · 3 or S"><b>${t.skill} <kbd>3</kbd></b><small>${u.cd?'Cooldown '+u.cd:t.cost+' energy'}</small></button>
+      <button data-do="guard" title="Guard · 4 or G"><b>Guard <kbd>4</kbd></b><small>Gain shield</small></button>
       ${isQueen(u.type)?`<button data-do="stance" ${u.cd||game.energy[0]<5?'disabled':''}><b>Shift stance</b><small>${u.stance} · 5 energy</small></button>`:''}</div>
-      <p class="hint">${mode==='skill'?esc(t.desc):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'}</p>`;
+      <p class="hint">${mode==='skill'?esc(t.desc):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Click any ready ally on the board to switch pieces.</p>
+      ${mode==='skill'?targets(game,u,'skill').filter(v=>v.side===0).map(v=>`<button class="quiet" data-skill-target="${v.id}">Use skill on ${esc(v.name)}</button>`).join(''):''}`;
   app.innerHTML=`<section class="battle">
     <div class="battle-heading"><div><span class="eyebrow">${game.finale?'KING FINALE':'TACTICAL ARENA'}</span><h1>Round ${game.round}</h1></div><div class="battle-meta"><span class="pill">You ${game.score[0]} · ${game.score[1]} Enemy</span><button id="restart" class="quiet">End match</button></div></div>
     <div class="battle-grid">
@@ -219,11 +289,18 @@ function perform(m,id=null,x=null,y=null){
   if(!game||game.turnSide!==0||current(game)?.side!==0)return;
   if(act(game,m,id,x,y)){mode='move';swapPick=null;swapOut=null;renderBattle();schedule();}
 }
+function chooseReadyAlly(id){
+  if(!game||game.turnSide!==0||game.winner!==null||game.draft||!available(game,0).some(v=>v.id===id))return false;
+  if(!selectUnit(game,id,0))return false;
+  mode='move';swapPick=null;swapOut=null;renderBattle();schedule();return true;
+}
 function selectSquare(x,y){
-  if(!game||game.turnSide!==0||game.winner!==null)return;
+  if(!game||game.turnSide!==0||game.winner!==null||game.draft)return;
   const v=at(game,x,y);
+  // Clicking a different ready ally switches the acting piece in every action mode.
+  // Friendly skill targets remain available through the explicit target buttons.
+  if(v?.side===0&&v.id!==game.current&&chooseReadyAlly(v.id))return;
   if(!current(game)){
-    if(v?.side===0&&selectUnit(game,v.id,0)){mode='move';renderBattle();schedule();}
     return;
   }
   if(mode==='move')perform('move',null,x,y);
@@ -257,6 +334,9 @@ app.addEventListener('change',e=>{
 });
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.id==='closeShop'){returnFromShop();return;}
+  if(b.dataset.buyItem){const item=SHOP_CATALOG.find(v=>v.id===b.dataset.buyItem);if(!item||gems<item.price)return;gems-=item.price;if(item.type==='piece')ownedPieces.push(item.piece);else ownedOutfits.push(item.outfit);save('crownfront.gems.v1',gems);save('crownfront.ownedPieces.v1',ownedPieces);save('crownfront.ownedOutfits.v1',ownedOutfits);setup();return;}
+  if(b.dataset.sellItem){const item=SHOP_CATALOG.find(v=>v.id===b.dataset.sellItem);if(!item)return;gems+=Math.floor(item.price*.6);if(item.type==='piece'){ownedPieces=ownedPieces.filter(v=>v!==item.piece);picks=picks.filter(v=>v!==item.piece);save('crownfront.roster.v1',picks);save('crownfront.ownedPieces.v1',ownedPieces);}else{ownedOutfits=ownedOutfits.filter(v=>v!==item.outfit);save('crownfront.ownedOutfits.v1',ownedOutfits);}save('crownfront.gems.v1',gems);setup();return;}
   if(b.id==='toSquad'){stage='squad';setup();window.scrollTo(0,0);return;}
   if(b.id==='backKing'){stage='king';arenaPrompt=false;setup();window.scrollTo(0,0);return;}
   if(b.id==='previousCategory'){const i=GROUP_ORDER.indexOf(group);if(i>0){arenaPrompt=false;group=GROUP_ORDER[i-1];previewType=selectedType(group);setup();window.scrollTo(0,0);}return;}
@@ -279,6 +359,7 @@ app.addEventListener('click',e=>{
   }
   if(b.dataset.outfit){
     const look=KING_OUTFITS.find(item=>item.id===b.dataset.outfit);if(!look)return;
+    if(!ownedOutfits.includes(look.id)){openRoyalShop();return;}
     kingOutfit=look.id;appearance={...look.colors};
     save('crownfront.kingOutfit.v1',kingOutfit);save('crownfront.royalPalette.v2',appearance);
     preview?.setOutfit(kingOutfit,appearance);setup();return;
@@ -318,12 +399,13 @@ app.addEventListener('click',e=>{
   if(b.dataset.draft){if(game?.draft?.side===0&&toggleDraft(game,b.dataset.draft)){renderBattle();}return;}
   if(b.hasAttribute('data-confirm-draft')){if(confirmDraft(game)){mode='move';renderBattle();schedule();}return;}
   if(b.dataset.pick){const t=b.dataset.pick;if(picks.includes(t))picks=picks.filter(v=>v!==t);else if(picks.length<3)picks.push(t);setup();return;}
-  if(b.id==='start'){start();return;}
+  if(b.id==='start'){if(!entranceActive())playEntrance().then(start);return;}
   if(b.id==='newGame'){stage='king';setup();window.scrollTo(0,0);return;}
-  if(b.id==='restart'){if(confirm('End this match and return to preparation?')){stage='king';setup();window.scrollTo(0,0);}return;}
+  if(b.id==='restart'){if(confirm('End this match and return to preparation?')){clearMatch();stage='king';setup();window.scrollTo(0,0);}return;}
   if(b.dataset.view){view=b.dataset.view;renderBattle();return;}
   if(b.id==='resetCamera'){arena?.resetCamera();return;}
-  if(b.dataset.selectUnit){if(game&&game.turnSide===0&&selectUnit(game,b.dataset.selectUnit,0)){mode='move';renderBattle();schedule();}return;}
+  if(b.dataset.selectUnit){chooseReadyAlly(b.dataset.selectUnit);return;}
+  if(b.dataset.skillTarget){if(mode==='skill')perform('skill',b.dataset.skillTarget);return;}
   if(!game||game.turnSide!==0)return;
   if(b.dataset.mode){mode=b.dataset.mode;swapPick=null;swapOut=null;renderBattle();if(mode!=='swap'&&window.innerWidth<=700)document.querySelector('.board-wrap').scrollIntoView({block:'center',behavior:'smooth'});return;}
   if(b.dataset.do){perform(b.dataset.do);return;}
@@ -336,4 +418,26 @@ app.addEventListener('click',e=>{
 });
 document.querySelector('#help').onclick=()=>document.querySelector('#manual').showModal();
 document.querySelector('#closeHelp').onclick=()=>document.querySelector('#manual').close();
+document.querySelector('#openShop').addEventListener('click',openRoyalShop);
 setup();
+
+// Always open on the King screen. Resuming is an explicit choice.
+let pendingMatch=null;
+try{pendingMatch=decodeMatch(localStorage.getItem(MATCH_KEY));}catch{}
+if(pendingMatch){
+  const dialog=document.querySelector('#resumeMatch'),g=pendingMatch.game;
+  document.querySelector('#resumeDescription').textContent=`Round ${g.round} · You ${g.score[0]} – ${g.score[1]} Enemy. Continue your saved battle?`;
+  dialog.addEventListener('cancel',e=>e.preventDefault());
+  document.querySelector('#forfeitMatch').onclick=()=>{clearMatch();pendingMatch=null;dialog.close();};
+  document.querySelector('#continueMatch').onclick=()=>{
+    if(!pendingMatch)return;
+    game=pendingMatch.game;
+    if(Array.isArray(pendingMatch.ui?.picks))picks=pendingMatch.ui.picks.filter(t=>ROSTER.includes(t));
+    mode=['move','attack','skill'].includes(pendingMatch.ui?.mode)?pendingMatch.ui.mode:'move';
+    view=pendingMatch.ui?.view==='2d'?'2d':'3d';
+    pendingMatch=null;dialog.close();
+    if(preview){preview.dispose();preview=null;}
+    lastBanner='';renderBattle();window.scrollTo(0,0);schedule();
+  };
+  dialog.showModal();
+}

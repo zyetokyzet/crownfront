@@ -1,12 +1,13 @@
 import * as THREE from './vendor/three.module.js';
 import {designs} from './characters.js';
 import {animeModel,idleAnime} from './anime-models.js';
+import {boardPosition as pos,buildBattlworld} from './battlworld.js';
 
-const pos=(x,y)=>new THREE.Vector3(x-3.5,0,y-3.5);
 const gold=0xd8a84f, edge=0x203d69;
 export class ArenaScene {
   constructor(callbacks){
     this.callbacks=callbacks;
+    this.motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
     this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
     this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
     this.renderer.shadowMap.enabled=true;
@@ -21,13 +22,13 @@ export class ArenaScene {
     this.camera=new THREE.OrthographicCamera(-6,6,6,-6,.1,80);
     this.materials=new Map();this.geometries=new Map();this.units=new Map();this.tiles=[];
     this.angle=.38;this.elevation=.94;this.zoom=1;this.lastCurrent=null;this.effects=[];this.dying=[];
-    this.scene.add(new THREE.HemisphereLight(0xffe8c5,0x45638a,2.1));
-    const sun=new THREE.DirectionalLight(0xffe0ad,3.1);
+    this.scene.add(new THREE.HemisphereLight(0xffecd8,0x526b99,1.65));
+    const sun=new THREE.DirectionalLight(0xffe3bd,2.7);
     sun.position.set(-4,11,6);sun.castShadow=true;
     sun.shadow.mapSize.set(1024,1024);
-    Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:30});
-    sun.shadow.bias=-.0005;sun.shadow.normalBias=.025;this.scene.add(sun);
-    const rim=new THREE.DirectionalLight(0x75aaff,1.8);rim.position.set(4,5,-7);this.scene.add(rim);
+    Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:35});
+    sun.shadow.bias=-.0005;sun.shadow.normalBias=.018;this.scene.add(sun);
+    const rim=new THREE.DirectionalLight(0x91bbff,1.7);rim.position.set(4,5,-7);this.scene.add(rim);
     this.buildBoard();
     this.ray=new THREE.Raycaster();this.pointer=new THREE.Vector2();
     this.observer=new ResizeObserver(()=>this.resize());
@@ -52,54 +53,53 @@ export class ArenaScene {
     return this.mesh(parent,this.geo('s'+r,()=>new THREE.SphereGeometry(r,10,8)),this.mat(c),x,y,z);
   }
   ring(parent,r,t,c,y){
-    const m=this.mesh(parent,this.geo('r'+[r,t],()=>new THREE.TorusGeometry(r,t,6,40)),this.mat(c,.5),0,y,0);
+    const m=this.mesh(parent,this.geo('r'+[r,t],()=>new THREE.TorusGeometry(r,t,6,r>2?128:40)),this.mat(c,.5),0,y,0);
     m.rotation.x=Math.PI/2;return m;
   }
   tileTexture(){
     const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
-    const ctx=canvas.getContext('2d');ctx.fillStyle='#d4c3af';ctx.fillRect(0,0,256,256);
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#e5e5e5';ctx.fillRect(0,0,256,256);
     let seed=51;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
     for(let i=0;i<1800;i++){ctx.fillStyle='rgba(80,45,30,'+(rnd()*.075)+')';ctx.fillRect(rnd()*256,rnd()*256,1+rnd()*3,1+rnd()*3);}
     for(let i=0;i<9;i++){
       let x=rnd()*256,y=rnd()*256;ctx.beginPath();ctx.moveTo(x-80,y-60);
       ctx.bezierCurveTo(x+10,y-30,x-25,y+25,x+90,y+70);
-      ctx.strokeStyle='rgba(255,245,215,.16)';ctx.lineWidth=1+rnd()*2;ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.23)';ctx.lineWidth=1+rnd()*2;ctx.stroke();
+    }
+    ctx.strokeStyle='rgba(65,65,65,.22)';ctx.lineWidth=2;ctx.strokeRect(5,5,246,246);
+    ctx.strokeStyle='rgba(255,255,255,.32)';ctx.lineWidth=1;ctx.strokeRect(8,8,240,240);
+    for(const x of [13,243])for(const y of [13,243]){
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='rgba(65,65,65,.24)';ctx.fillRect(-2,-2,4,4);ctx.restore();
     }
     const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
   }
   buildBoard(){
     const s=this.scene;
-    this.box(s,9.1,.22,9.1,0x14243d,0,-.64,0,.18);
-    this.box(s,8.95,.09,8.95,gold,0,-.49,0,.65);
-    this.box(s,8.78,.34,8.78,edge,0,-.29,0,.2);
-    this.box(s,8.54,.055,8.54,gold,0,-.105,0,.6);
-    const texture=this.tileTexture();this.texture=texture;
-    const tileMats=[0xc7ad79,0x315789].map(color=>new THREE.MeshStandardMaterial({color,map:texture,roughness:.65,metalness:.08}));
-    const tileGeo=this.geo('tile',()=>new THREE.BoxGeometry(.985,.12,.985));
-    for(let y=0;y<8;y++)for(let x=0;x<8;x++){
-      const p=pos(x,y),m=this.mesh(s,tileGeo,tileMats[(x+y)%2],p.x,-.03,p.z);
-      m.rotation.y=((x*7+y*3)%4)*Math.PI/2;m.userData.square={x,y};this.tiles.push(m);
-    }
-    for(const x of [-4.35,4.35])for(const z of [-4.35,4.35]){
-      this.cone(s,.17,.21,.12,gold,x,-.08,z,8,.6);
-      this.cone(s,.09,.13,.24,edge,x,.09,z,8,.3);
-      this.ball(s,.09,gold,x,.23,z);
-    }
-    const label=(text,x,z)=>{
-      const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d');
-      ctx.fillStyle='#f2cf87';ctx.font='bold 38px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,32,32);
-      const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-      const m=new THREE.Mesh(new THREE.PlaneGeometry(.24,.24),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
-      m.rotation.x=-Math.PI/2;m.position.set(x,-.062,z);s.add(m);
-    };
-    for(let i=0;i<8;i++){label(String.fromCharCode(65+i),i-3.5,4.22);label(String(8-i),-4.22,i-3.5);}
+    buildBattlworld(this);
     const halo=new THREE.Group();s.add(halo);
-    this.halo=halo;this.ring(halo,.43,.025,0xffdc78,.075);
+    this.halo=halo;this.ring(halo,.43,.025,0xffdc78,.075);this.ring(halo,.475,.009,0xe8b959,.073);
     this.hoverRing=new THREE.Group();s.add(this.hoverRing);
     this.ring(this.hoverRing,.39,.018,0xffe0a0,.07);this.hoverRing.visible=false;
     this.legalGroup=new THREE.Group();s.add(this.legalGroup);
   }
   model(u){return animeModel(this,u);}
+  unitBadge(u){
+    const canvas=document.createElement('canvas');canvas.width=160;canvas.height=34;
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false,transparent:true}));
+    sprite.position.y=1.72;sprite.scale.set(.64,.136,1);sprite.renderOrder=4;
+    const badge={sprite,canvas,texture,key:''};this.updateBadge(badge,u);return badge;
+  }
+  updateBadge(badge,u){
+    const key=[u.hp,u.maxHp,u.side,u.shield,u.poison,u.stun].join(':');if(key===badge.key)return;
+    badge.key=key;const ctx=badge.canvas.getContext('2d');ctx.clearRect(0,0,160,34);
+    ctx.fillStyle='#101b2b';ctx.fillRect(2,7,156,20);
+    ctx.fillStyle=u.side?'#ed8177':'#82c9f0';ctx.fillRect(6,11,148*Math.max(0,u.hp/u.maxHp),12);
+    if(u.shield){ctx.fillStyle='#b3eaff';ctx.fillRect(2,2,Math.min(156,u.shield*3),4);}
+    if(u.poison||u.stun){ctx.fillStyle=u.stun?'#f3d47e':'#bb8de9';ctx.fillRect(145,1,13,5);}
+    badge.texture.needsUpdate=true;
+  }
+  releaseBadge(badge){if(!badge)return;badge.sprite.removeFromParent();badge.texture.dispose();badge.sprite.material.dispose();}
   bindInput(){
     const c=this.canvas;let down=null;
     const hit=e=>{
@@ -137,7 +137,7 @@ export class ArenaScene {
     if(!this.host)return;
     const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;
     this.renderer.setSize(w,h,false);
-    const aspect=w/h,span=11.9*this.zoom;
+    const aspect=w/h,span=15.8*this.zoom;
     const half=span/2/Math.min(1,aspect);
     Object.assign(this.camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half});
     this.camera.updateProjectionMatrix();this.updateCamera();
@@ -151,6 +151,7 @@ export class ArenaScene {
   sync(s){
     const active=s.units.filter(u=>u.hp>0&&u.x!==null),ids=new Set(active.map(u=>u.id));
     for(const [id,item] of this.units)if(!ids.has(id)){
+      this.releaseBadge(item.badge);
       const fallen=s.units.find(u=>u.id===id&&u.hp<=0);
       if(fallen){
         this.burst(item.dest,fallen.side?0xff6555:0xffdc78,150);
@@ -164,8 +165,10 @@ export class ArenaScene {
       const dest=pos(u.x,u.y);let item=this.units.get(u.id);
       if(!item){
         const root=this.model(u);root.userData.unitId=u.id;root.position.copy(dest);this.scene.add(root);
-        item={root,dest,travel:dest.clone(),type:u.type,x:u.x,y:u.y,hp:u.hp};this.units.set(u.id,item);
+        const badge=this.unitBadge(u);root.add(badge.sprite);
+        item={root,badge,dest,travel:dest.clone(),type:u.type,x:u.x,y:u.y,hp:u.hp};this.units.set(u.id,item);
       }else{
+        this.updateBadge(item.badge,u);
         if(u.hp<item.hp){
           item.hit=performance.now();const attacker=this.units.get(this.lastCurrent);
           if(attacker){attacker.lunge=performance.now();attacker.lungeTo=dest.clone();}
@@ -187,7 +190,16 @@ export class ArenaScene {
     this.clearLegal();
     for(const p of points){
       const g=new THREE.Group();g.position.copy(pos(p.x,p.y));this.legalGroup.add(g);
-      this.ring(g,.32,.023,mode==='move'?0xf8d77d:0xff6555,.055);
+      const color=mode==='move'?0xf8d77d:0xff6555;
+      if(mode==='move'){
+        this.ring(g,.30,.025,color,.062);
+        this.cone(g,.055,.055,.015,color,0,.064,0,8,.2);
+      }else{
+        for(const x of [-.22,.22])for(const z of [-.22,.22]){
+          this.box(g,.17,.018,.038,color,x,.068,z);
+          this.box(g,.038,.018,.17,color,x,.068,z);
+        }
+      }
     }
   }
   burst(p,color,delay=0){
@@ -209,7 +221,7 @@ export class ArenaScene {
         const dir=item.lungeTo.clone().sub(item.travel);dir.y=0;
         if(dir.lengthSq()>0)root.position.addScaledVector(dir.normalize(),strike*.43);
       }
-      idleAnime(root,t);
+      idleAnime(root,t,this.motionPreference.matches?0:1);
       const {body,arms,legs}=root.userData.parts;
       legs[0].rotation.x=moving?Math.sin(t*.018)*.32:0;
       legs[1].rotation.x=-legs[0].rotation.x;
@@ -242,6 +254,7 @@ export class ArenaScene {
   }
   dispose(){
     this.pause();
+    for(const item of this.units.values())this.releaseBadge(item.badge);
     const geos=new Set(),mats=new Set(),sharedGeo=new Set(this.geometries.values()),sharedMat=new Set(this.materials.values());
     this.scene.traverse(o=>{if(o.geometry&&!sharedGeo.has(o.geometry))geos.add(o.geometry);if(o.material&&!sharedMat.has(o.material))mats.add(o.material);});
     for(const g of geos)g.dispose();for(const m of mats){m.map?.dispose();m.dispose();}

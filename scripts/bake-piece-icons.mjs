@@ -2,6 +2,7 @@ import {spawn} from 'node:child_process';
 import {mkdir,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';import path from 'node:path';
 import {ROSTER} from '../public/engine.js';
+import {KING_OUTFITS} from '../public/outfits.js';
 const tmp=await mkdtemp(path.join(os.tmpdir(),'crownfront-icons-'));
 const edge=spawn(process.env.EDGE_PATH||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
  ['--headless=new','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=9231','--user-data-dir='+tmp,'about:blank'],
@@ -19,5 +20,9 @@ try{
  for(const type of ['king',...ROSTER]){
   const data=await evalJS('window.renderUnit('+JSON.stringify(type)+')');
   await writeFile(path.join(out,type+'.png'),Buffer.from(data.split(',')[1],'base64'));console.log(type);
+ }
+ for(const outfit of KING_OUTFITS){
+  const data=await evalJS('window.renderUnit("king",'+JSON.stringify(outfit.id)+')');
+  await writeFile(path.join(out,'outfit-'+outfit.id+'.png'),Buffer.from(data.split(',')[1],'base64'));
  }
 }finally{ws?.close();edge.kill();await rm(tmp,{recursive:true,force:true,maxRetries:4,retryDelay:200}).catch(()=>{});}

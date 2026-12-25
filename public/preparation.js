@@ -13,7 +13,7 @@ function preview(){
 }
 const statLabels={might:['Might','ATK','+3 attack'],vit:['Vitality','HP / DEF','+12 HP · +1 armor'],
   cmd:['Command','AP','+2 energy'],agi:['Agility','SPD','+2 speed · crit / dodge']};
-export function renderPreparation({stage,picks,group,previewType,appearance=DEFAULT_APPEARANCE,stats={might:0,vit:0,cmd:0,agi:0},outfit='crown-regalia',arenaPrompt=false}){
+export function renderPreparation({stage,picks,group,previewType,appearance=DEFAULT_APPEARANCE,stats={might:0,vit:0,cmd:0,agi:0},outfit='crown-regalia',ownedPieces=[],ownedOutfits=['crown-regalia'],arenaPrompt=false}){
   const total=Object.values(stats).reduce((a,b)=>a+b,0);
   const step=`<div class="prep-steps"><span class="${stage==='king'?'current':''}">01 · King</span><i></i><span class="${stage==='squad'?'current':''}">02 · Squad</span></div>`;
   if(stage==='king')return `<section class="preparation">
@@ -27,7 +27,7 @@ export function renderPreparation({stage,picks,group,previewType,appearance=DEFA
         <div class="summary">HP <b>${110+stats.vit*12}</b> · ATK <b>${19+stats.might*3}</b> · DEF <b>${4+stats.vit}</b> · SPD <b>${10+stats.agi*2}</b></div>
         <div class="divider"></div><span class="eyebrow">WARDROBE · SELECT A LOOK</span><h2>King’s clothing</h2>
         <p class="muted prep-label">Choose a uniform, mantle, or court style. Every color stays editable below.</p>
-        <div class="outfit-gallery" aria-label="King clothing styles">${KING_OUTFITS.map(item=>`<button type="button" class="outfit-card ${outfit===item.id?'selected':''}" data-outfit="${item.id}" aria-pressed="${outfit===item.id}"><span class="outfit-art"><img class="outfit-image outfit-${item.id}" src="./piece-icons/king.png" alt="${item.name} outfit preview"></span><strong>${item.name}</strong><small>${item.description}</small></button>`).join('')}</div>
+        <div class="outfit-gallery" aria-label="King clothing styles">${KING_OUTFITS.map(item=>`<button type="button" class="outfit-card ${outfit===item.id?'selected':''}" data-outfit="${item.id}" aria-pressed="${outfit===item.id}"><span class="outfit-art"><img class="outfit-image" src="./piece-icons/outfit-${item.id}.png" alt="${item.name} outfit preview"></span><strong>${item.name}</strong><small>${item.description}</small><em>${ownedOutfits.includes(item.id)?'Owned':'◆ Shop'}</em></button>`).join('')}</div>
         <div class="section-heading outfit-colors-heading"><div><span class="eyebrow">PERSONALIZE THIS LOOK</span><h2>Clothing colors</h2></div><span class="pill">${KING_OUTFITS.find(item=>item.id===outfit)?.name||'Custom look'}</span></div>
         <p class="muted prep-label">The King and base Queen share this palette. Other Queen outfits keep their own colors.</p>
         <div class="color-fields">${COLOR_FIELDS.filter(([key])=>outfit==='emerald-marshal'?key!=='hair':key!=='color4').map(([key,label,desc])=>`<div class="color-row">
@@ -47,7 +47,7 @@ export function renderPreparation({stage,picks,group,previewType,appearance=DEFA
       </section>
     </div><div class="setup-footer"><span class="muted">Colors and stats are saved locally.</span><button id="toSquad" class="primary">Choose squad →</button></div>
   </section>`;
-  const type=TYPES[previewType],stepIndex=GROUP_ORDER.indexOf(group),currentMembers=GROUPS[group][1],quota=GROUP_QUOTAS[group];
+  const type=TYPES[previewType],stepIndex=GROUP_ORDER.indexOf(group),currentMembers=GROUPS[group][1].filter(t=>ownedPieces.includes(t)),quota=GROUP_QUOTAS[group];
   const categoryCount=currentMembers.filter(t=>picks.includes(t)).length;
   const allCategoriesComplete=GROUP_ORDER.every(key=>GROUPS[key][1].filter(t=>picks.includes(t)).length===GROUP_QUOTAS[key]);
   const finalReady=picks.length===15&&allCategoriesComplete;
