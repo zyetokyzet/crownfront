@@ -150,3 +150,15 @@ dialog { width: min(560px,calc(100vw - 28px)); max-width: none; padding: 23px; b
 kbd { display:inline-grid; min-width:1.55em; min-height:1.45em; place-items:center; padding:0 .28em; border:1px solid #91794f; border-bottom-width:2px; border-radius:2px; background:#141b20; color:#f2d896; font:700 .78em var(--sans); line-height:1; vertical-align:.08em; }
 .square:focus-visible { position:relative; z-index:2; outline:3px solid #fff1a8; outline-offset:-4px; }
 button[hidden] { display:none!important; }
+.optic-effect { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 100; overflow: visible; animation: optic-flash 1s ease-out both; }
+.optic-effect line { stroke-linecap: round; }
+.optic-halo { stroke: #fa272a; stroke-width: 16; opacity: .65; filter: blur(7px); }
+.optic-core { stroke: #ff392f; stroke-width: 6; filter: drop-shadow(0 0 5px #ff3626); }
+.optic-hot { stroke: #fff1ad; stroke-width: 2; }
+.optic-tile { fill: #ff453c55; stroke: #ff8b60; stroke-width: 1.5; }
+@keyframes optic-flash { 0% { opacity: 0; } 10%, 35% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .optic-effect { animation-duration: .35s; } }
+.gem-wallet { flex-wrap: wrap; }
+.gem-wallet .gem-test-label { flex-basis: 100%; }
+.gem-wallet #freeGems { white-space: nowrap; }
+@media (max-width: 650px) { .shop-heading { align-items: flex-start; flex-direction: column; } }

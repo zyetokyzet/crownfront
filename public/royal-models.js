@@ -32,6 +32,9 @@ function palette(type,outfit='crown-regalia'){
   if(type==='oraclequeen')return {...ROYAL_COLORS,navy:0xf4f7fb,blue:0x477dbc,deep:0x0d1d3d,
     gold:0xc4d3e4,lightGold:0xf0f8ff,fur:0xffffff,furShade:0xc8d6e5,skin:0xf0c3a9,
     hair:0x538bce,hairShade:0x315988,hairLight:0xb9e0ff,boot:0x344257,gem:0x86d8ff};
+  if(type==='cyclops')return {...ROYAL_COLORS,navy:0x184b91,blue:0x2868b6,deep:0x102a54,
+    gold:0xf2c447,lightGold:0xffdf77,skin:0xd7a37f,hair:0x694329,hairShade:0x392719,
+    hairLight:0xa87542,boot:0xdaa526,gem:0xf43b35};
   if(type==='king'||QUEENS.has(type))return ROYAL_COLORS;
   const [metal,cloth,skin]=designs[type],base=hex(cloth),hair=hairColors[type];
   return {...ROYAL_COLORS,navy:base,blue:shade(base,0xffffff,.13),deep:shade(base,0x171526,.48),
@@ -549,6 +552,15 @@ export function royalModel(b,u){
       const a=i*Math.PI/3;
       line(head,[[0,.122,.135],[Math.sin(a)*.028,.122+Math.cos(a)*.028,.132]],.005,C.lightGold,true);
     }
+  }else if(headwear==='optic'){
+    // Ruby quartz lens in a gold frame, wrapped around the temples.
+    oval(head,C.gold,0,.015,.100,.113,.038,.039,true);
+    oval(head,0xee302d,0,.016,.126,.099,.023,.025,true);
+    line(head,[[-.081,.023,.141],[0,.027,.151],[.081,.023,.141]],.004,0xff9c59,true);
+    for(const s of [-1,1]){
+      oval(head,C.gold,s*.108,.014,.018,.022,.034,.063,true);
+      oval(head,C.deep,s*.120,.014,.025,.009,.020,.029,true);
+    }
   }else if(['helm','greathelm','visor'].includes(headwear)){
     oval(head,juggernaut?C.deep:C.gold,0,.084,-.012,.117,.104,.119,true);
     tube(head,C.deep,0,.041,-.012,.11,.112,.029,.99);
@@ -600,6 +612,18 @@ export function royalModel(b,u){
     }
     line(head,[[0,.056,.128],[0,-.025,.139],[0,-.043,.132]],.006,C.lightGold,true);
     for(let i=0;i<4;i++)line(head,[[-.036+i*.024,-.080,.115],[-.028+i*.024,-.091,.108]],.003,C.deep,true);
+  }
+  if(u.type==='cyclops'){
+    // Cross-body harness, belt pouches and gold boot cuffs.
+    line(body,[[-.13,1.055,.071],[-.065,.98,.117],[.03,.89,.12],[.105,.81,.083]],.019,C.gold,true);
+    oval(body,C.deep,0,.958,.13,.036,.036,.013,true);
+    line(body,[[-.021,.977,.143],[.021,.939,.143]],.005,C.lightGold,true);
+    line(body,[[.021,.977,.143],[-.021,.939,.143]],.005,C.lightGold,true);
+    for(const s of [-1,1]){
+      const pouch=mesh(body,b.geo('cyclops-pouch',()=>new THREE.BoxGeometry(.054,.069,.033)),C.gold);
+      pouch.position.set(s*.09,.777,.082);
+      tube(legs[s===-1?0:1],C.gold,0,-.355,0,.070,.070,.041,.96,true);
+    }
   }
   if(juggernaut){
     body.scale.set(1.65,1.12,1.25);body.position.y=.045;

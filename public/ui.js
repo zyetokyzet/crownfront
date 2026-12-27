@@ -2,7 +2,7 @@ import {TYPES,ROSTER,createGame,field,bench,king,current,available,selectUnit,ta
 import {renderPreparation,GROUPS,GROUP_ORDER,GROUP_QUOTAS} from './preparation.js';
 import {DEFAULT_APPEARANCE,ENEMY_APPEARANCE,COLOR_FIELDS,normalizeAppearance,validHex} from './appearance.js';
 import {KING_OUTFITS} from './outfits.js';
-import {SHOP_CATALOG,STARTER_PIECES,renderShop} from './shop.js';
+import {SHOP_CATALOG,STARTER_PIECES,TEMP_GEM_GRANT,renderShop} from './shop.js';
 import {entranceActive,playEntrance} from './entrance.js';
 import {MATCH_KEY,encodeMatch,decodeMatch} from './match-save.js';
 const app=document.querySelector('#app');
@@ -43,6 +43,32 @@ let picks=loadRoster(), game=null, mode='move', swapPick=null, swapOut=null, tim
 let view='3d', arena=null, sceneLoading=null;
 let lastBanner='';
 let fxGame=null,fxSeen=0;
+function showOpticBeam(e){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+  svg.classList.add('optic-effect');svg.setAttribute('aria-hidden','true');
+  const in3d=view==='3d'&&arena&&document.querySelector('#sceneHost')?.contains(arena.canvas);
+  const point=(x,y,h=.9)=>{
+    if(in3d)return arena.projectSquare(x,y,h);
+    const cell=document.querySelector(`.square[data-x="${x}"][data-y="${y}"]`);
+    if(!cell)return null;
+    const r=cell.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};
+  };
+  const a=point(e.fromX,e.fromY,1.28),b=point(e.x,e.y);
+  if(!a||!b)return;
+  const add=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);};
+  if(e.area)for(const tile of e.area){
+    if(in3d){
+      const corners=[[-.46,-.46],[.46,-.46],[.46,.46],[-.46,.46]].map(([dx,dy])=>point(tile.x+dx,tile.y+dy,.06));
+      add('polygon',{points:corners.map(p=>p.x+','+p.y).join(' '),class:'optic-tile'});
+    }else{
+      const cell=document.querySelector(`.square[data-x="${tile.x}"][data-y="${tile.y}"]`),r=cell?.getBoundingClientRect();
+      if(r)add('rect',{x:r.left,y:r.top,width:r.width,height:r.height,class:'optic-tile'});
+    }
+  }
+  for(const cls of ['optic-halo','optic-core','optic-hot'])
+    add('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:cls});
+  document.body.append(svg);setTimeout(()=>svg.remove(),1050);
+}
 function showCombatFeedback(){
   if(!game)return;
   if(fxGame!==game){fxGame=game;fxSeen=game.fxSeq||0;return;}
@@ -54,6 +80,7 @@ function showCombatFeedback(){
     const host=document.querySelector('#sceneHost');
     const offsets=new Map();
     for(const e of events){
+      if(e.kind==='optic'||e.kind==='optic-wide'){showOpticBeam(e);continue;}
       let p;
       if(view==='3d'&&arena&&host?.contains(arena.canvas)){
         p=arena.projectSquare(e.x,e.y);arena.feedbackSquare(e.x,e.y,e.kind);
@@ -73,7 +100,37 @@ function showCombatFeedback(){
   });
 }
 let stage='king', shopReturnStage='king', group='queen', previewType='queen', preview=null, previewLoading=null, arenaPrompt=false, arenaPromptDismissed=false;
+let presentedScreenKey='', arenaPromptClosing=false;
 let shopReturnScroll=0;
+function presentScreen(key){
+  if(presentedScreenKey===key)return;
+  presentedScreenKey=key;
+  const screen=app.firstElementChild;
+  if(!screen)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  screen.classList.add('screen-enter');
+  screen.addEventListener('animationend',event=>{
+    if(event.target===screen&&event.animationName==='court-screen-enter')screen.classList.remove('screen-enter');
+  });
+}
+function pulseSelection(attribute,value){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  requestAnimationFrame(()=>{
+    const target=[...app.querySelectorAll('['+attribute+']')].find(node=>node.getAttribute(attribute)===value);
+    if(!target)return;
+    target.classList.remove('state-pulse');
+    requestAnimationFrame(()=>target.classList.add('state-pulse'));
+  });
+}
+function closeArenaPrompt(afterClose){
+  const overlay=app.querySelector('.arena-prompt-backdrop');
+  if(!overlay||matchMedia('(prefers-reduced-motion: reduce)').matches){afterClose();return;}
+  if(arenaPromptClosing)return;
+  arenaPromptClosing=true;
+  overlay.inert=true;
+  overlay.classList.add('is-leaving');
+  setTimeout(()=>{arenaPromptClosing=false;afterClose();},190);
+}
 function openRoyalShop(){
   if(stage!=='king'&&stage!=='squad')return;
   shopReturnStage=stage;shopReturnScroll=window.scrollY;
@@ -203,6 +260,7 @@ function setup(){
   if(arena){arena.dispose();arena=null;}
   if(stage==='shop')app.innerHTML=renderShop({gems,ownedPieces,ownedOutfits,equipped:kingOutfit});
   else app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,outfit:kingOutfit,ownedPieces,ownedOutfits,arenaPrompt});
+  presentScreen(stage==='squad'?'squad:'+group:stage);
   mountPreview();
 }
 function start(){
@@ -308,7 +366,7 @@ function renderBattle(){
     game.draft?draftPanel():!human?'<span class="eyebrow">ENEMY TURN</span><p class="hint thinking">Opponent is choosing a piece and action…</p>':!u?`<span class="eyebrow">YOUR TURN · FREE SELECTION</span><h2>Select a piece</h2><p class="hint">Choose any ready allied piece on the board or in the allied field list. It can act once this cycle.</p><span class="pill">${available(game,0).length} ready to activate</span>`:
     `<span class="eyebrow">YOUR ACTIVATION</span><div class="acting-unit ally" tabindex="0" ${unitAttrs(u.type)}><span class="mini-icon">${icon(u.type)}</span><div><h2>${u.name}</h2><small>SPD ${u.spd} · ${u.hp} HP</small></div></div>
       <p class="hint">Use the action bar on the board. ${t.skill} · ${u.cd?'Cooldown '+u.cd:t.cost+' energy'}.</p>
-      <p class="hint">${mode==='skill'?esc(t.desc):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Click any ready ally on the board to switch pieces.</p>
+      <p class="hint">${mode==='skill'?esc(t.desc)+(t.effect==='optic'?' Select an enemy to center the barrage.':''):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Click any ready ally on the board to switch pieces.</p>
       ${mode==='skill'?targets(game,u,'skill').filter(v=>v.side===0).map(v=>`<button class="quiet" data-skill-target="${v.id}">Use skill on ${esc(v.name)}</button>`).join(''):''}`;
   app.innerHTML=`<section class="battle">
     <div class="battle-heading"><div><span class="eyebrow">${game.finale?'KING FINALE':'TACTICAL ARENA'} · TURN ${game.turn??1}</span><h1>Round ${game.round}</h1></div><div class="battle-meta"><span class="pill">You ${game.score[0]} · ${game.score[1]} Enemy</span><button id="restart" class="quiet">End match</button></div></div>
@@ -339,6 +397,7 @@ function renderBattle(){
       </aside>
     </div>
   </section>`;
+  presentScreen('battle');
   mountScene();
   showCombatFeedback();
 }
@@ -398,12 +457,27 @@ app.addEventListener('change',e=>{
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='closeShop'){returnFromShop();return;}
+  if(b.id==='freeGems'&&stage==='shop'){
+    gems+=TEMP_GEM_GRANT;save('crownfront.gems.v1',gems);
+    const balance=b.closest('.gem-wallet')?.querySelector('strong');
+    if(balance)balance.innerHTML=gems+' <span>gems</span>';
+    for(const button of app.querySelectorAll('[data-buy-item]')){
+      const item=SHOP_CATALOG.find(v=>v.id===button.dataset.buyItem);
+      if(item&&button.textContent==='Need gems'&&gems>=item.price){
+        button.disabled=false;button.className='primary';button.textContent='Buy';
+      }
+    }
+    return;
+  }
   if(b.dataset.buyItem){const item=SHOP_CATALOG.find(v=>v.id===b.dataset.buyItem);if(!item||gems<item.price)return;gems-=item.price;if(item.type==='piece')ownedPieces.push(item.piece);else ownedOutfits.push(item.outfit);save('crownfront.gems.v1',gems);save('crownfront.ownedPieces.v1',ownedPieces);save('crownfront.ownedOutfits.v1',ownedOutfits);setup();return;}
   if(b.dataset.sellItem){const item=SHOP_CATALOG.find(v=>v.id===b.dataset.sellItem);if(!item)return;gems+=Math.floor(item.price*.6);if(item.type==='piece'){ownedPieces=ownedPieces.filter(v=>v!==item.piece);picks=picks.filter(v=>v!==item.piece);save('crownfront.roster.v1',picks);save('crownfront.ownedPieces.v1',ownedPieces);}else{ownedOutfits=ownedOutfits.filter(v=>v!==item.outfit);save('crownfront.ownedOutfits.v1',ownedOutfits);}save('crownfront.gems.v1',gems);setup();return;}
   if(b.id==='toSquad'){stage='squad';setup();window.scrollTo(0,0);return;}
   if(b.id==='backKing'){stage='king';arenaPrompt=false;setup();window.scrollTo(0,0);return;}
   if(b.id==='previousCategory'){const i=GROUP_ORDER.indexOf(group);if(i>0){arenaPrompt=false;group=GROUP_ORDER[i-1];previewType=selectedType(group);setup();window.scrollTo(0,0);}return;}
-  if(b.id==='reviewRoster'){arenaPrompt=false;arenaPromptDismissed=true;setup();return;}
+  if(b.id==='reviewRoster'){
+    closeArenaPrompt(()=>{arenaPrompt=false;arenaPromptDismissed=true;setup();});
+    return;
+  }
   if(b.id==='resetSquad'){picks=[];save('crownfront.roster.v1',picks);arenaPrompt=false;arenaPromptDismissed=false;group='queen';previewType='queen';setup();return;}
   if(b.id==='resetCategory'){clearLaterCategories(group);picks=picks.filter(v=>!GROUPS[group][1].includes(v));save('crownfront.roster.v1',picks);arenaPrompt=false;arenaPromptDismissed=false;previewType=GROUPS[group][1][0];setup();return;}
   if(b.dataset.rewindPiece){
@@ -425,7 +499,7 @@ app.addEventListener('click',e=>{
     if(!ownedOutfits.includes(look.id)){openRoyalShop();return;}
     kingOutfit=look.id;appearance={...look.colors};
     save('crownfront.kingOutfit.v1',kingOutfit);save('crownfront.royalPalette.v2',appearance);
-    preview?.setOutfit(kingOutfit,appearance);setup();return;
+    preview?.setOutfit(kingOutfit,appearance);setup();pulseSelection('data-outfit',look.id);return;
   }
   if(b.dataset.stat){
     const key=b.dataset.stat,d=Number(b.dataset.d);
@@ -453,16 +527,20 @@ app.addEventListener('click',e=>{
     if(picks.includes(t)){clearLaterCategories(group);picks=picks.filter(v=>v!==t);}
     else if(selected.length<quota)picks.push(t);
     save('crownfront.roster.v1',picks);selected=members.filter(v=>picks.includes(v));
-    arenaPromptDismissed=false;setup();
+    arenaPromptDismissed=false;setup();pulseSelection('data-toggle-piece',t);
     return;
   }
   if(b.dataset.group)return;
   if(b.dataset.inspect){previewType=b.dataset.inspect;setup();return;}
   if(b.dataset.remove){picks=picks.filter(t=>t!==b.dataset.remove);save('crownfront.roster.v1',picks);setup();return;}
-  if(b.dataset.draft){if(game?.draft?.side===0&&toggleDraft(game,b.dataset.draft)){renderBattle();}return;}
+  if(b.dataset.draft){if(game?.draft?.side===0&&toggleDraft(game,b.dataset.draft)){renderBattle();pulseSelection('data-draft',b.dataset.draft);}return;}
   if(b.hasAttribute('data-confirm-draft')){if(confirmDraft(game)){mode='move';renderBattle();schedule();}return;}
   if(b.dataset.pick){const t=b.dataset.pick;if(picks.includes(t))picks=picks.filter(v=>v!==t);else if(picks.length<3)picks.push(t);setup();return;}
-  if(b.id==='start'){if(!entranceActive())playEntrance().then(start);return;}
+  if(b.id==='start'){
+    app.querySelector('.arena-prompt-backdrop')?.classList.add('is-leaving');
+    if(!entranceActive())playEntrance().then(start);
+    return;
+  }
   if(b.id==='newGame'){stage='king';setup();window.scrollTo(0,0);return;}
   if(b.id==='restart'){if(confirm('End this match and return to preparation?')){clearMatch();stage='king';setup();window.scrollTo(0,0);}return;}
   if(b.dataset.view){view=b.dataset.view;renderBattle();return;}
@@ -470,7 +548,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.selectUnit){chooseReadyAlly(b.dataset.selectUnit);return;}
   if(b.dataset.skillTarget){if(mode==='skill')perform('skill',b.dataset.skillTarget);return;}
   if(!game||game.turnSide!==0)return;
-  if(b.dataset.mode){mode=b.dataset.mode;swapPick=null;swapOut=null;renderBattle();return;}
+  if(b.dataset.mode){mode=b.dataset.mode;swapPick=null;swapOut=null;renderBattle();pulseSelection('data-mode',mode);return;}
   if(b.dataset.do){perform(b.dataset.do);return;}
   if(b.dataset.in){swapPick=b.dataset.in;renderBattle();return;}
   if(b.dataset.out){swapOut=b.dataset.out;renderBattle();return;}

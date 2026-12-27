@@ -100,8 +100,8 @@ export class ArenaScene {
     badge.texture.needsUpdate=true;
   }
   releaseBadge(badge){if(!badge)return;badge.sprite.removeFromParent();badge.texture.dispose();badge.sprite.material.dispose();}
-  projectSquare(x,y){
-    const p=pos(x,y);p.y=.9;p.project(this.camera);
+  projectSquare(x,y,height=.9){
+    const p=pos(x,y);p.y=height;p.project(this.camera);
     const r=this.canvas.getBoundingClientRect();
     return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};
   }

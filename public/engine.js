@@ -24,11 +24,12 @@ export const TYPES = {
   lancer: {name:'Royal Lancer', hp:60, atk:16, def:3, spd:13, skill:'Piercing leap', cost:3, cd:2, range:3, effect:'break', desc:'A fast diver who breaks armor and bypasses interception.'},
   trickster: {name:'Trickster Knight', hp:52, atk:18, def:1, spd:16, skill:'Vanishing blow', cost:3, cd:2, range:3, effect:'isolated', desc:'A swift duelist who excels against isolated targets.'},
   archer: {name:'Royal Archer', hp:35, atk:14, def:1, spd:12, skill:'Royal volley', cost:3, cd:2, range:1, effect:'strike', desc:'A nimble pawn who lands a focused strike on an adjacent foe.'},
-  alchemist: {name:'Alchemist', hp:42, atk:9, def:2, spd:8, skill:'Bottled hex', cost:3, cd:2, range:4, effect:'poison', desc:'A utility pawn who poisons an enemy from range.'}
+  alchemist: {name:'Alchemist', hp:42, atk:9, def:2, spd:8, skill:'Bottled hex', cost:3, cd:2, range:4, effect:'poison', desc:'A utility pawn who poisons an enemy from range.'},
+  cyclops: {name:'Cyclops', hp:84, atk:16, def:5, spd:8, skill:'Optic barrage', cost:5, cd:3, range:5, effect:'optic', desc:'A disciplined Rook who fires a focused optic beam or targets a 3-wide, 5-tall area with Optic Barrage.'}
 };
 export const ROSTER_GROUPS={
   queen:['queen','warqueen','oraclequeen'],
-  rook:['bastion','siege','warden','breaker'],
+  rook:['bastion','siege','warden','breaker','cyclops'],
   bishop:['light','dark','oracle','ember'],
   knight:['vanguard','phantom','lancer','trickster'],
   pawn:['shield','sapper','squire','runner','medic','guard','striker','herald','archer','alchemist']
@@ -50,6 +51,22 @@ function combatFx(s,u,kind,label){
   if(!u||u.x===null||u.y===null)return;
   s.fxSeq=(s.fxSeq||0)+1;s.fx??=[];
   s.fx.push({id:s.fxSeq,x:u.x,y:u.y,kind,label});
+  if(s.fx.length>24)s.fx.shift();
+}
+// A target-centered rectangle, three files wide and five ranks tall.
+// Clip at the board edge rather than wrapping onto another rank or file.
+export function opticArea(origin,aim){
+  const squares=[];
+  for(let dy=-2;dy<=2;dy++)for(let dx=-1;dx<=1;dx++){
+    const x=aim.x+dx,y=aim.y+dy;
+    if(x>=0&&x<8&&y>=0&&y<8)squares.push({x,y});
+  }
+  return squares;
+}
+function opticFx(s,u,aim,wide=false){
+  const end=aim;
+  s.fxSeq=(s.fxSeq||0)+1;s.fx??=[];
+  s.fx.push({id:s.fxSeq,x:end.x,y:end.y,fromX:u.x,fromY:u.y,kind:wide?'optic-wide':'optic',label:wide?'Optic barrage':'Optic beam',...(wide?{area:opticArea(u,aim)}:{})});
   if(s.fx.length>24)s.fx.shift();
 }
 const quotas={queen:1,rook:2,bishop:2,knight:2,pawn:8};
@@ -295,6 +312,8 @@ export function targets(s,u,mode) {
   if(mode==='attack')return field(s,1-u.side).filter(v=>distance(u,v)===1 && (v.type!=='king'||!kingProtected(s,v.side)));
   if(mode==='skill'){
     const t=TYPES[u.type];if(u.cd||s.energy[u.side]<t.cost)return [];
+    if(t.effect==='optic')return field(s,1-u.side).filter(v=>
+      distance(u,v)<=t.range && (v.type!=='king'||!kingProtected(s,v.side)));
     if(['ward','shield'].includes(t.effect))return [u];
     if(t.effect==='buff')return distance(u,king(s,u.side))<=t.range?[king(s,u.side)]:[];
     const allies=['heal','buff'].includes(t.effect);
@@ -326,12 +345,22 @@ export function act(s,mode,id=null,x=null,y=null) {
   const v=s.units.find(a=>a.id===id);
   if(['move','attack','skill'].includes(mode) && !targets(s,u,mode).some(a=>mode==='move'?a.x===x&&a.y===y:a.id===id))return false;
   if(mode==='move'){u.x=x;u.y=y;log(s,u.name+' moves to '+String.fromCharCode(65+x)+(8-y)+'.');}
-  else if(mode==='attack')damage(s,u,v,u.atk+(u.buff?5:0));
+  else if(mode==='attack'){
+    if(u.type==='cyclops')opticFx(s,u,v);
+    damage(s,u,v,u.atk+(u.buff?5:0));
+  }
   else if(mode==='guard'){u.shield=Math.max(u.shield,8+Math.floor(u.def/2));combatFx(s,u,'shield','Guard · Shield');if(rookPiece(u.type))u.ward=1;log(s,u.name+' guards'+(u.ward?' with a castling ward':'')+'.','status');}
   else if(mode==='skill'){
     const t=TYPES[u.type];s.energy[u.side]-=t.cost;u.cd=t.cd+1;combatFx(s,v||u,t.effect==='heal'?'heal':t.effect==='poison'?'poison':['ward','shield'].includes(t.effect)?'shield':'skill',t.effect==='heal'?'Heal · '+t.skill:t.effect==='poison'?'Poison · '+t.skill:t.skill);
     log(s,u.name+' uses '+t.skill+'.','status');
     switch(t.effect){
+      case 'optic':{
+        const area=opticArea(u,v);
+        opticFx(s,u,v,true);
+        const victims=field(s,1-u.side).filter(a=>area.some(p=>p.x===a.x&&p.y===a.y));
+        for(const a of victims)damage(s,u,a,u.atk+5+(u.buff?5:0),{bypass:true});
+        break;
+      }
     case 'ward':u.ward=1;king(s,u.side).shield+=10;break;
       case 'shield':u.shield=Math.max(u.shield,16);break;
       case 'heal':v.hp=Math.min(v.maxHp,v.hp+20);v.poison=0;v.break=0;v.stun=0;log(s,v.name+' is healed and cleansed.','status');break;
@@ -369,6 +398,7 @@ export function chooseAI(s) {
     if(['ward','shield'].includes(t.effect))score=u.shield<5?14:2;
     else if(t.effect==='heal')score=Math.min(20,v.maxHp-v.hp)*1.5+(v.poison||v.break?7:0);
     else if(t.effect==='buff')score=king(s,side).buff?3:15;
+    else if(t.effect==='optic')score=25+value(v)+field(s,1-side).filter(a=>opticArea(u,v).some(p=>p.x===a.x&&p.y===a.y)).length*8;
     else score=29+value(v)+(['area','poison','pierce','break'].includes(t.effect)?5:0);
     add(score,'skill',v.id);
   }
