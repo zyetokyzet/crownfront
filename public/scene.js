@@ -100,6 +100,15 @@ export class ArenaScene {
     badge.texture.needsUpdate=true;
   }
   releaseBadge(badge){if(!badge)return;badge.sprite.removeFromParent();badge.texture.dispose();badge.sprite.material.dispose();}
+  projectSquare(x,y){
+    const p=pos(x,y);p.y=.9;p.project(this.camera);
+    const r=this.canvas.getBoundingClientRect();
+    return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};
+  }
+  feedbackSquare(x,y,kind){
+    const colors={shield:0x89d9ff,heal:0x8fffc0,poison:0xd39bff,damage:0xff897a,stun:0xffe48a};
+    this.burst(pos(x,y),colors[kind]||0xf3d086);
+  }
   bindInput(){
     const c=this.canvas;let down=null;
     const hit=e=>{

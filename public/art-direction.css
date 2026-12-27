@@ -179,6 +179,28 @@ dialog p { color: var(--muted); }
 .resume-match h2 { margin: .4em 0; font: 600 2rem/1.1 Georgia,serif; color: #f0d59b; }
 .resume-match p { margin: .7em 0 1.5em; }
 .resume-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+.board-wrap.has-dock { padding-bottom: 66px; }
+.battle-dock { position: absolute; z-index: 8; bottom: 9px; left: 10px; right: 10px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 7px; background: #142230ed; border: 1px solid #7f714f; box-shadow: 0 4px 16px #0007; backdrop-filter: blur(10px); }
+.battle-dock button, .view-tools button { min-height: 38px; padding: 7px 13px; font-size: 13px; }
+.battle-dock button.chosen { color: #f9df9e; border-color: #d5b370; background: #38455a; box-shadow: inset 0 -2px #d5b370; }
+.battle-dock kbd { margin-left: 3px; font-size: 10px; }
+.draft-dock span { color: var(--muted); font-size: 12px; }
+.view-tools { left: auto; max-width: calc(100% - 24px); border: 1px solid #726448; background: #142230e8; backdrop-filter: blur(10px); }
+.view-tools button { min-height: 34px; font-size: 12px; }
+.square.light { background: #b6bdc7; }.square.dark { background: #687381; }
+@media (max-width: 760px) {
+  .board-wrap.has-dock { padding-bottom: 112px; }
+  .battle-dock button { flex: 1 1 28%; min-height: 38px; padding: 6px; }
+  .view-tools > span { display: none; }
+  .battle-grid .center-column { display: contents; }
+  .battle-grid .board-wrap { order: 0; }
+  .battle-grid .right-column { order: 1; }
+  .battle-grid .legend { order: 2; }
+  .battle-grid .activation-track { order: 3; }
+  .battle-grid .arena-log { order: 4; }
+  .battle-grid .side-panel { order: 5; }
+}
 .entrance-art { position: absolute; width: min(72vh, 72vw); aspect-ratio: 1; opacity: .42; }
 .entrance-art svg { width: 100%; height: 100%; stroke: #b69b61; stroke-width: 1.5; }
 .entrance-art .entrance-crown { stroke-width: 2; fill: #a58c4930; }
@@ -193,4 +215,53 @@ dialog p { color: var(--muted); }
 }
 @media (prefers-reduced-motion: reduce) {
   .entrance-copy { animation: none!important; }
+}
+
+.squad-overview { padding: 14px; background: var(--surface-low); border-top: 2px solid var(--trim); }
+.squad-overview-lanes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 10px; }
+.squad-overview-lane { min-width: 0; padding: 10px; background: var(--surface); border-left: 2px solid #80b5df; }
+.squad-overview-lane.enemy { border-color: #dc8178; }
+.squad-overview-lane > strong, .squad-overview-lane > .muted { display: block; }
+.squad-overview-lane > .muted, .squad-overview-lane summary { font-size: 11px; }
+.squad-overview-lane details { margin-top: 8px; }
+.squad-overview-lane summary { cursor: pointer; color: var(--brass-bright); }
+.squad-portraits { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.squad-portrait { display: grid; justify-items: center; width: 49px; padding: 3px; border: 1px solid var(--line); background: var(--surface-low); }
+.squad-portrait img { width: 34px; height: 40px; object-fit: contain; }
+.squad-portrait small { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 8px; color: var(--muted); }
+.squad-portrait.fallen { opacity: .4; filter: grayscale(1); }
+.squad-portrait.resting { border-style: dashed; }
+.winner-reveal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; pointer-events: none; background: radial-gradient(ellipse at center,#20384c 0%,#101a28 65%,#09121c 100%); color: #f4d89a; text-align: center; animation: winner-curtain 5.2s both; }
+.winner-reveal > div { padding: 20px; animation: winner-title 5.2s both; }
+.winner-reveal span { font: 700 .75rem system-ui,sans-serif; letter-spacing: .22em; }
+.winner-reveal h2 { margin: .25em 0; font: 600 clamp(3rem,9vw,8rem)/1 Georgia,serif; color: #f4d89a; }
+.winner-reveal p { color: #e3d6b9; font-size: clamp(1rem,2vw,1.4rem); }
+.winner-reveal.defeat h2 { color: #e7998d; }
+@keyframes winner-curtain { 0% { opacity: 0; } 20%,78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes winner-title { 0%,18% { opacity: 0; transform: translateY(12px); } 35%,72% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
+@media (max-width: 560px) { .squad-overview-lanes { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .winner-reveal, .winner-reveal > div { animation: none!important; }
+}
+
+.combat-fx { --fx: #f3d086; position: fixed; z-index: 100; pointer-events: none; color: var(--fx); transform: translate(-50%,-50%); }
+.combat-fx.fx-shield { --fx: #89d9ff; }
+.combat-fx.fx-heal { --fx: #8fffc0; }
+.combat-fx.fx-poison { --fx: #d39bff; }
+.combat-fx.fx-damage { --fx: #ff897a; }
+.combat-fx.fx-stun { --fx: #ffe48a; }
+.combat-fx::before { content: ''; position: absolute; width: 78px; height: 78px; left: 50%; top: 50%; border: 3px solid var(--fx); border-radius: 50%; box-shadow: 0 0 24px var(--fx), inset 0 0 16px var(--fx); animation: combat-pulse 2.6s ease-out both; }
+.combat-fx span { position: relative; display: block; white-space: nowrap; padding: 6px 12px; border: 2px solid var(--fx); background: #101b2b; border-radius: 4px; font: 800 15px/1.3 system-ui,sans-serif; box-shadow: 0 2px 14px #000b; animation: combat-float 2.6s ease-out both; }
+.combat-feedback-bar { display: flex; align-items: center; gap: 12px; padding: 9px 12px; margin-top: 8px; border: 1px solid #647384; background: #142230; color: #f3d086; }
+.combat-feedback-bar span { font: 700 10px system-ui,sans-serif; letter-spacing: .12em; color: #b4c1d0; }
+.combat-feedback-bar strong { font: 700 15px system-ui,sans-serif; }
+.combat-feedback-bar.fx-shield { color: #89d9ff; border-color: #89d9ff; }
+.combat-feedback-bar.fx-heal { color: #8fffc0; border-color: #8fffc0; }
+.combat-feedback-bar.fx-poison { color: #d39bff; border-color: #d39bff; }
+.combat-feedback-bar.fx-damage { color: #ff897a; border-color: #ff897a; }
+@keyframes combat-pulse { from { opacity: .9; transform: translate(-50%,-50%) scale(.45); } to { opacity: 0; transform: translate(-50%,-50%) scale(1.7); } }
+@keyframes combat-float { 0% { opacity: 0; transform: translateY(8px); } 15%,70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-28px); } }
+@media (prefers-reduced-motion: reduce) {
+  .combat-fx::before { display: none; }
+  .combat-fx span { animation: none!important; }
 }

@@ -9,7 +9,9 @@ test('a saved draft and active match retain engine collections and can continue'
   let restored=decodeMatch(encodeMatch(game,{view:'2d'}));
   assert.deepEqual(restored.game,game);
   assert.equal(restored.ui.view,'2d');
+  for(const id of restored.game.draft.offers.slice(1,restored.game.draft.required))assert.ok(toggleDraft(restored.game,id));
   assert.equal(confirmDraft(restored.game),true);
+  restored.game.turnSide=0;
   const active=available(restored.game,0)[0];
   assert.ok(selectUnit(restored.game,active.id,0));
   assert.ok(act(restored.game,'guard'));

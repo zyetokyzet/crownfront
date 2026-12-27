@@ -45,6 +45,54 @@ export const losses = (s,side) => s.units.filter(u=>u.side===side && u.type!=='k
 export const kingProtected = (s,side) => losses(s,side)<8;
 const pawn = t => PAWNS.has(t);
 const log = (s,t,kind='info') => {s.log.unshift({text:t,kind}); if(s.log.length>150)s.log.pop();};
+// Presentation events carry the square at the time of the action, even if a round ends.
+function combatFx(s,u,kind,label){
+  if(!u||u.x===null||u.y===null)return;
+  s.fxSeq=(s.fxSeq||0)+1;s.fx??=[];
+  s.fx.push({id:s.fxSeq,x:u.x,y:u.y,kind,label});
+  if(s.fx.length>24)s.fx.shift();
+}
+const quotas={queen:1,rook:2,bishop:2,knight:2,pawn:8};
+function shuffle(values,random){
+  const copy=[...values];
+  for(let i=copy.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}
+  return copy;
+}
+export function makeEnemyRoster(preferred=[],random=Math.random){
+  return Object.entries(ROSTER_GROUPS).flatMap(([group,types])=>{
+    const favored=types.filter(t=>preferred.includes(t));
+    return [...shuffle(favored,random),...shuffle(types.filter(t=>!favored.includes(t)),random)].slice(0,quotas[group]);
+  });
+}
+function draftRandom(s){
+  s.draftSeed=(Math.imul(s.draftSeed??371,1664525)+1013904223)>>>0;
+  return s.draftSeed/4294967296;
+}
+function deployEnemyDraft(s,count,preserveKing=false){
+  const pool=shuffle(eligible(s,1),()=>draftRandom(s));
+  const chosen=[],counts={};
+  for(const u of pool){
+    const group=Object.keys(ROSTER_GROUPS).find(key=>ROSTER_GROUPS[key].includes(u.type));
+    if(!group||(counts[group]||0)>=quotas[group])continue;
+    counts[group]=(counts[group]||0)+1;chosen.push(u.id);
+    if(chosen.length===count)break;
+  }
+  return deployRound(s,1,chosen,preserveKing);
+}
+// Also upgrades drafts saved before the shared squad draw was introduced.
+export function ensureDraftRules(s){
+  s.turn??=1;s.cycle??=1;s.sideCycles??=[s.cycle,s.cycle];s.firstSide??=s.turnSide??0;
+  const d=s.draft;if(!d)return;
+  if(!Number.isInteger(d.required)){
+    const cap=d.finale||s.finale||[0,1].some(side=>losses(s,side)>=8)?2:3;
+    const own=d.offers.filter(id=>eligible(s,0).some(u=>u.id===id)).length;
+    const enemy=eligible(s,1).length;
+    const deployed=field(s,1).filter(u=>u.type!=='king').length;
+    const draw=d.enemyPending===false||(!d.enemyPending&&deployed)?deployed:1+Math.floor(draftRandom(s)*cap);
+    d.required=Math.min(draw,cap,own,enemy||deployed);
+    d.selected=d.selected.slice(0,d.required);
+  }
+}
 function makeUnit(type,side,id,stats) {
   const t=TYPES[type], k=type==='king';
   const hp=t.hp+(k?stats.vit*12:0);
@@ -53,20 +101,19 @@ function makeUnit(type,side,id,stats) {
 export function createGame(stats, picks, enemyPicks=null) {
   picks=[...new Set(picks)].filter(t=>ROSTER.includes(t));
   if(!picks.length)throw new Error('Choose at least one companion.');
-  if(!enemyPicks) enemyPicks=picks.includes('queen')?['bastion','phantom','dark']:['queen','vanguard','light'];
-  const enemyStats=picks.includes('phantom')?{might:5,vit:5,cmd:3,agi:3}:{might:4,vit:4,cmd:4,agi:4};
-  const s={units:[],energy:[0,0],maxEnergy:[0,0],wave:[1,1],skipUntil:[0,0],draft:null,round:1,turnSide:0,activated:[new Set(),new Set()],prepared:[new Set(),new Set()],current:null,log:[],winner:null,seed:371,stats:[{...stats},enemyStats],score:[0,0],eliminated:[0,0],resting:[new Map(),new Map()],finale:false,roundRoster:[[],[]],owned:[picks,[...ROSTER]]};
+  enemyPicks=makeEnemyRoster(Array.isArray(enemyPicks)?enemyPicks:[]);
+  const enemyStats={might:4,vit:4,cmd:4,agi:4};
+  const s={units:[],energy:[0,0],maxEnergy:[0,0],wave:[1,1],skipUntil:[0,0],draft:null,round:1,turnSide:0,activated:[new Set(),new Set()],prepared:[new Set(),new Set()],current:null,log:[],winner:null,seed:371,stats:[{...stats},enemyStats],score:[0,0],eliminated:[0,0],resting:[new Map(),new Map()],finale:false,roundRoster:[[],[]],owned:[picks,enemyPicks]};
+  s.draftSeed=Math.floor(Math.random()*4294967296)>>>0;s.turn=1;s.cycle=1;s.sideCycles=[1,1];
   for(let side=0;side<2;side++){
     const st=s.stats[side]; s.maxEnergy[side]=8+st.cmd*2; s.energy[side]=s.maxEnergy[side];
     const k=makeUnit('king',side,side+'-king',st);s.units.push(k);
     ROSTER.forEach((t,i)=>s.units.push(makeUnit(t,side,side+'-'+i,st)));
-    const selected=side?[...new Set(enemyPicks)].filter(t=>ROSTER.includes(t)).slice(0,3):picks;
+    const selected=side?enemyPicks:picks;
     selected.forEach(t=>{const u=s.units.find(v=>v.side===side && v.type===t);if(u)u.preferred=true;});
   }
-  log(s,'Round 1. Choose one to three pieces.','system');
-  const enemy=eligible(s,1).filter(u=>u.preferred).slice(0,3);
-  deployRound(s,1,enemy.map(u=>u.id));
-  s.draft={side:0,round:1,finale:false,selected:[],offers:eligible(s,0).map(u=>u.id)};
+  s.draft={side:0,round:1,finale:false,enemyPending:true,selected:[],offers:eligible(s,0).map(u=>u.id)};
+  ensureDraftRules(s);log(s,'Round 1. Select '+s.draft.required+' pieces.','system');
   return s;
 }
 export function eligible(s,side){
@@ -81,22 +128,24 @@ export function rosterStatus(s,u){
   return 'Available';
 }
 export function toggleDraft(s,id){
+  ensureDraftRules(s);
   const d=s.draft;if(!d||d.side!==0||!d.offers.includes(id))return false;
-  const max=d.finale?2:3,at=d.selected.indexOf(id);
+  const max=d.required,at=d.selected.indexOf(id);
   if(at>=0)d.selected.splice(at,1);else if(d.selected.length<max)d.selected.push(id);else return false;
   return true;
 }
 export function confirmDraft(s){
+  ensureDraftRules(s);
   const d=s.draft;if(!d||d.side!==0)return false;
-  const need=d.finale?1:1,max=d.finale?2:3;
-  if(d.selected.length<need||d.selected.length>max)return false;
+  if(d.selected.length!==d.required)return false;
   if(!deployRound(s,0,d.selected,!!d.redraft))return false;
+  if(d.enemyPending)deployEnemyDraft(s,d.required,!!d.redraft);
   s.draft=null;log(s,'Both squads deployed for round '+s.round+'.','system');beginRound(s);return true;
 }
 function deployRound(s,side,ids,preserveKing=false){
   const valid=ids.map(id=>s.units.find(u=>u.id===id)).filter(u=>u&&u.side===side&&u.hp>0&&u.type!=='king'&&eligible(s,side).includes(u));
   const max=s.finale?2:3;
-  if(valid.length<1||valid.length>max)return false;
+  if((!s.finale&&valid.length<1)||valid.length>max)return false;
   const k=king(s,side);
   const deployed=s.finale?[k,...valid]:valid;
   if(s.finale&&!preserveKing){k.hp=k.maxHp;k.x=3;k.y=side?0:7;}
@@ -111,24 +160,24 @@ function place(s,u) {
 }
 function beginRound(s) {
   if(s.round>1) for(let i=0;i<2;i++)s.energy[i]=Math.min(s.maxEnergy[i],s.energy[i]+4+s.stats[i].cmd);
-  s.activated=[new Set(),new Set()];s.prepared=[new Set(),new Set()];s.current=null;s.turnSide=(s.round-1)%2;
-  log(s,'Activation cycle '+s.round+'. Choose any ready piece.','system');
-  if(s.finale&&[0,1].every(side=>!field(s,side).some(u=>u.type!=='king'))){
-    const pools=[0,1].map(side=>eligible(s,side).sort((a,b)=>(b.atk+b.def+b.hp/6)-(a.atk+a.def+a.hp/6)));
-    if(queueFinaleDraft(s,pools))return;
-  }
+  s.activated=[new Set(),new Set()];s.prepared=[new Set(),new Set()];s.current=null;
+  s.cycle=1;s.sideCycles=[1,1];s.firstSide=Math.floor(draftRandom(s)*2);s.turnSide=s.firstSide;
+  log(s,'Round '+s.round+' begins. '+(s.firstSide?'Enemy':'You')+' act first.','system');
 }
 function check(s) {
   if(s.finale&&(king(s,0).hp<=0||king(s,1).hp<=0)){s.winner=king(s,0).hp<=0?1:0;s.current=null;log(s,s.winner===0?'Victory! Enemy King defeated.':'Defeat. Your King fell.','system');return true;}return false;
 }
 export function available(s,side){return field(s,side).filter(u=>!s.activated[side].has(u.id));}
 function finishActivation(s,u){
-  s.activated[u.side].add(u.id);s.current=null;
+  s.activated[u.side].add(u.id);s.current=null;s.turn=(s.turn??1)+1;
   if(check(s)||resolveWaves(s))return;
-  const own=available(s,u.side),other=available(s,1-u.side);
-  if(other.length)s.turnSide=1-u.side;
-  else if(own.length)s.turnSide=u.side;
-  else{s.round++;beginRound(s);}
+  const next=1-u.side;s.turnSide=next;
+  if(!available(s,next).length){
+    s.activated[next]=new Set();s.prepared[next]=new Set();
+    s.sideCycles??=[s.cycle??1,s.cycle??1];s.sideCycles[next]++;
+    s.cycle=Math.max(...s.sideCycles);
+    s.energy[next]=Math.min(s.maxEnergy[next],s.energy[next]+4+s.stats[next].cmd);
+  }
 }
 export function selectUnit(s,id,side=s.turnSide){
   if(s.draft||s.winner!==null||side!==s.turnSide)return false;
@@ -139,13 +188,23 @@ export function selectUnit(s,id,side=s.turnSide){
   s.current=u.id;
   if(s.prepared[side].has(u.id))return true;
   s.prepared[side].add(u.id);u.cd=Math.max(0,u.cd-1);
-  if(u.poison){u.hp=Math.max(0,u.hp-5);u.poison--;log(s,u.name+' takes 5 poison damage.','damage');if(u.hp<=0){fall(s,u);finishActivation(s,u);return true;}}
-  if(u.stun){u.stun--;log(s,u.name+' is stunned; activation lost.','status');finishActivation(s,u);return true;}
+  if(u.poison){combatFx(s,u,'poison','Poison −5');u.hp=Math.max(0,u.hp-5);u.poison--;log(s,u.name+' takes 5 poison damage.','damage');if(u.hp<=0){fall(s,u);finishActivation(s,u);return true;}}
+  if(u.stun){combatFx(s,u,'stun','Stunned');u.stun--;log(s,u.name+' is stunned; activation lost.','status');finishActivation(s,u);return true;}
   return true;
+}
+function restUnit(s,u){
+  const until=s.round+1;
+  if((s.resting[u.side].get(u.id)||0)>=until)return;
+  s.resting[u.side].set(u.id,until);
+  const before=u.hp;
+  const half=Math.ceil(u.maxHp/2);
+  u.hp=before<half?half:Math.min(u.maxHp,before+Math.ceil(u.maxHp*.1));
+  if(u.hp>before)log(s,u.name+' rests and recovers '+(u.hp-before)+' HP.','status');
 }
 function resolveWaves(s){
   if(s.draft)return true;
   if(s.finale){
+    if(s.kingsOnly)return false;
     const allied=[field(s,0).filter(u=>u.type!=='king'),field(s,1).filter(u=>u.type!=='king')];
     if(allied[0].length&&allied[1].length)return false;
     return startFinaleRedraft(s);
@@ -155,7 +214,7 @@ function resolveWaves(s){
   const winner=alive[0]?0:1;
   s.score[winner]++;s.roundRoster.forEach(ids=>ids.forEach(id=>{
     const u=s.units.find(v=>v.id===id);
-    if(u&&u.hp>0&&u.type!=='king')s.resting[u.side].set(id,s.round+1);
+    if(u&&u.hp>0&&u.type!=='king')restUnit(s,u);
     if(u&&u.hp<=0&&u.type!=='king')s.eliminated[u.side]++;
     if(u?.type==='king'){u.x=null;u.y=null;}
   }));
@@ -166,44 +225,38 @@ function resolveWaves(s){
   s.round++;
   if(s.finale){
     const pools=[0,1].map(side=>eligible(s,side).sort((a,b)=>(b.atk+b.def+b.hp/6)-(a.atk+a.def+a.hp/6)));
-    if(!pools[0].length||!pools[1].length){s.winner=pools[0].length?0:1;log(s,'No eligible allies remain for the King Finale.','system');return true;}
-    deployRound(s,1,pools[1].slice(0,2).map(u=>u.id));
-    s.draft={side:0,round:s.round,finale:true,selected:[],offers:pools[0].map(u=>u.id),redraft:false};
-    log(s,'King Finale begins. Choose 1–2 allies beside your King.','system');
+    if(!pools[0].length||!pools[1].length){
+      s.kingsOnly=true;deployRound(s,0,[]);deployRound(s,1,[]);beginRound(s);return true;
+    }
+    s.draft={side:0,round:s.round,finale:true,enemyPending:true,selected:[],offers:pools[0].map(u=>u.id),redraft:false};
+    ensureDraftRules(s);log(s,'King Finale begins. Select '+s.draft.required+' allies beside your King.','system');
     s.current=null;return true;
   }
   const pool=eligible(s,1).sort((a,b)=>(b.atk+b.def+b.hp/6)-(a.atk+a.def+a.hp/6));
   if(!pool.length){s.winner=0;return true;}
-  deployRound(s,1,pool.slice(0,Math.min(3,pool.length)).map(u=>u.id));
   const offers=eligible(s,0).map(u=>u.id);
   if(!offers.length){s.winner=1;return true;}
-  s.draft={side:0,round:s.round,finale:false,selected:[],offers,redraft:false};
-  log(s,'Round '+s.round+'. Select 1–3 allies.','system');
+  s.draft={side:0,round:s.round,finale:false,enemyPending:true,selected:[],offers,redraft:false};
+  ensureDraftRules(s);log(s,'Round '+s.round+'. Select '+s.draft.required+' allies.','system');
   s.current=null;
   return true;
 }
 function startFinaleRedraft(s){
   for(let side=0;side<2;side++){
     for(const u of field(s,side))if(u.type!=='king'){
-      s.resting[side].set(u.id,s.round+1);u.x=null;u.y=null;
+      restUnit(s,u);u.x=null;u.y=null;
     }
   }
   s.current=null;s.round++;
   const pools=[0,1].map(side=>eligible(s,side).sort((a,b)=>(b.atk+b.def+b.hp/6)-(a.atk+a.def+a.hp/6)));
   if(queueFinaleDraft(s,pools))return true;
-  if(!pools[0].length&&!pools[1].length){
-    log(s,'Finale re-draft: no allies remain available. The Kings continue alone.','system');
-    beginRound(s);return true;
-  }
-  return true;
+  s.kingsOnly=true;log(s,'Finale: no shared allies available. The Kings continue alone.','system');
+  beginRound(s);return true;
 }
 function queueFinaleDraft(s,pools){
-  if(!pools[0].length&&!pools[1].length)return false;
-  if(!pools[0].length){s.winner=1;log(s,'No eligible allies remain. Enemy victory.','system');return true;}
-  if(!pools[1].length){s.winner=0;log(s,'No eligible enemy allies remain. Victory.','system');return true;}
-  deployRound(s,1,pools[1].slice(0,2).map(u=>u.id),true);
-  s.draft={side:0,round:s.round,finale:true,selected:[],offers:pools[0].map(u=>u.id),redraft:true};
-  log(s,'King Finale re-draft. Both Kings hold their squares and keep their current state. Choose 1–2 allies.','system');
+  if(!pools[0].length||!pools[1].length)return false;
+  s.draft={side:0,round:s.round,finale:true,enemyPending:true,selected:[],offers:pools[0].map(u=>u.id),redraft:true};
+  ensureDraftRules(s);log(s,'King Finale re-draft. Both Kings hold their squares and keep their current state. Select '+s.draft.required+' allies.','system');
   return true;
 }
 export function chooseDraft(s,id){
@@ -251,17 +304,19 @@ export function targets(s,u,mode) {
   return [];
 }
 function damage(s,u,v,raw,opts={}) {
-  if(v.type==='king'&&kingProtected(s,v.side)){log(s,v.name+' is protected by the royal ward.','status');return v;}
+  if(v.type==='king'&&kingProtected(s,v.side)){combatFx(s,v,'shield','Royal ward');log(s,v.name+' is protected by the royal ward.','status');return v;}
   if(!opts.bypass && !knightPiece(u.type)){
     const guard=field(s,v.side).find(r=>r.id!==v.id && r.ward>0 && rookPiece(r.type) && distance(u,r)===1 && (v.type==='king'||distance(r,v)<=2));
     if(guard){guard.ward=0;v=guard;log(s,guard.name+' intercepts the hit.','status');}
   }
   const roll=()=>{s.seed=(s.seed*1664525+1013904223)>>>0;return s.seed/4294967296;};
-  if(roll()<Math.min(.20,s.stats[v.side].agi*.018)){log(s,v.name+' dodges the hit.','status');return v;}
-  if(roll()<Math.min(.25,s.stats[u.side].agi*.025)){raw=Math.round(raw*1.5);log(s,u.name+' lands a critical hit.','status');}
+  if(roll()<Math.min(.20,s.stats[v.side].agi*.018)){combatFx(s,v,'skill','Dodge');log(s,v.name+' dodges the hit.','status');return v;}
+  if(roll()<Math.min(.25,s.stats[u.side].agi*.025)){raw=Math.round(raw*1.5);combatFx(s,v,'damage','Critical');log(s,u.name+' lands a critical hit.','status');}
   if(queenPiece(u.type) && u.stance==='assault')raw+=3;
   const def=opts.pierce?0:Math.max(0,v.def+(queenPiece(v.type) && v.stance==='bulwark'?4:0)-(v.break>0?4:0));
   let amount=Math.max(1,raw-def);const absorbed=Math.min(v.shield,amount);v.shield-=absorbed;amount-=absorbed;
+  if(absorbed)combatFx(s,v,'shield','Shield −'+absorbed);
+  if(amount)combatFx(s,v,'damage','−'+amount+' HP');
   v.hp=Math.max(0,v.hp-amount);log(s,u.name+' → '+v.name+' · '+amount+' damage'+(absorbed?' ('+absorbed+' shielded)':'' )+'.','damage');
   if(!v.hp){fall(s,v);if(pawn(u.type) && u.hp>0 && !u.promoted){u.xp++;if(u.xp>=1){u.promoted=true;u.atk+=5;u.def+=2;u.maxHp+=15;u.hp+=15;u.spd+=1;log(s,u.name+' promoted to Veteran!','status');}}}
   return v;
@@ -272,9 +327,9 @@ export function act(s,mode,id=null,x=null,y=null) {
   if(['move','attack','skill'].includes(mode) && !targets(s,u,mode).some(a=>mode==='move'?a.x===x&&a.y===y:a.id===id))return false;
   if(mode==='move'){u.x=x;u.y=y;log(s,u.name+' moves to '+String.fromCharCode(65+x)+(8-y)+'.');}
   else if(mode==='attack')damage(s,u,v,u.atk+(u.buff?5:0));
-  else if(mode==='guard'){u.shield=Math.max(u.shield,8+Math.floor(u.def/2));if(rookPiece(u.type))u.ward=1;log(s,u.name+' guards'+(u.ward?' with a castling ward':'')+'.','status');}
+  else if(mode==='guard'){u.shield=Math.max(u.shield,8+Math.floor(u.def/2));combatFx(s,u,'shield','Guard · Shield');if(rookPiece(u.type))u.ward=1;log(s,u.name+' guards'+(u.ward?' with a castling ward':'')+'.','status');}
   else if(mode==='skill'){
-    const t=TYPES[u.type];s.energy[u.side]-=t.cost;u.cd=t.cd+1;
+    const t=TYPES[u.type];s.energy[u.side]-=t.cost;u.cd=t.cd+1;combatFx(s,v||u,t.effect==='heal'?'heal':t.effect==='poison'?'poison':['ward','shield'].includes(t.effect)?'shield':'skill',t.effect==='heal'?'Heal · '+t.skill:t.effect==='poison'?'Poison · '+t.skill:t.skill);
     log(s,u.name+' uses '+t.skill+'.','status');
     switch(t.effect){
     case 'ward':u.ward=1;king(s,u.side).shield+=10;break;
@@ -337,7 +392,10 @@ export function aiStep(s) {
       const score=(action?.score??-100)-(u.stun?1000:0);
       if(score>best){best=score;chosen=u;}
     }
-    if(!chosen){s.round++;beginRound(s);return true;}
+    if(!chosen){
+      // A legacy save may have no ready enemy. Pass without advancing the round.
+      s.turnSide=0;s.turn=(s.turn??1)+1;log(s,'Enemy passes.','system');return true;
+    }
     if(!selectUnit(s,chosen.id,1))return false;
     if(!s.current)return true;
   }

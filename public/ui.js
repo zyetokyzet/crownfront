@@ -1,4 +1,4 @@
-import {TYPES,ROSTER,createGame,field,bench,king,current,available,selectUnit,targets,at,act,aiStep,chooseDraft,toggleDraft,confirmDraft,eligible,rosterStatus,losses,kingProtected} from './engine.js';
+import {TYPES,ROSTER,createGame,field,bench,king,current,available,selectUnit,targets,at,act,aiStep,chooseDraft,toggleDraft,confirmDraft,eligible,rosterStatus,losses,kingProtected,ensureDraftRules} from './engine.js';
 import {renderPreparation,GROUPS,GROUP_ORDER,GROUP_QUOTAS} from './preparation.js';
 import {DEFAULT_APPEARANCE,ENEMY_APPEARANCE,COLOR_FIELDS,normalizeAppearance,validHex} from './appearance.js';
 import {KING_OUTFITS} from './outfits.js';
@@ -42,6 +42,36 @@ function loadRoster(){try{const v=JSON.parse(localStorage.getItem('crownfront.ro
 let picks=loadRoster(), game=null, mode='move', swapPick=null, swapOut=null, timer=null;
 let view='3d', arena=null, sceneLoading=null;
 let lastBanner='';
+let fxGame=null,fxSeen=0;
+function showCombatFeedback(){
+  if(!game)return;
+  if(fxGame!==game){fxGame=game;fxSeen=game.fxSeq||0;return;}
+  const events=(game.fx||[]).filter(e=>e.id>fxSeen);fxSeen=game.fxSeq||0;
+  if(!events.length)return;
+  const snapshot=game;
+  requestAnimationFrame(()=>{
+    if(game!==snapshot)return;
+    const host=document.querySelector('#sceneHost');
+    const offsets=new Map();
+    for(const e of events){
+      let p;
+      if(view==='3d'&&arena&&host?.contains(arena.canvas)){
+        p=arena.projectSquare(e.x,e.y);arena.feedbackSquare(e.x,e.y,e.kind);
+      }
+      else{
+        const cell=document.querySelector(`.square[data-x="${e.x}"][data-y="${e.y}"]`);
+        const r=(cell||document.querySelector('.board-wrap'))?.getBoundingClientRect();
+        if(r)p=cell?{x:r.left+r.width/2,y:r.top+r.height/3}:{x:r.left+r.width/2,y:r.top+r.height/2};
+      }
+      if(!p)continue;
+      const key=e.x+','+e.y,n=offsets.get(key)||0;offsets.set(key,n+1);
+      const el=document.createElement('div');el.className='combat-fx fx-'+e.kind;
+      el.style.left=p.x+'px';el.style.top=(p.y-n*28)+'px';el.setAttribute('aria-hidden','true');
+      const label=document.createElement('span');label.textContent=e.label;el.append(label);document.body.append(el);
+      setTimeout(()=>el.remove(),2700);
+    }
+  });
+}
 let stage='king', shopReturnStage='king', group='queen', previewType='queen', preview=null, previewLoading=null, arenaPrompt=false, arenaPromptDismissed=false;
 let shopReturnScroll=0;
 function openRoyalShop(){
@@ -109,7 +139,7 @@ function mountScene(){
     const host=document.querySelector('#sceneHost');if(!host)return;
     try{
       if(!arena)arena=new Module.ArenaScene({select:selectSquare,hover:sceneTip,hide:hideTip});
-      arena.mount(host);arena.sync(game);
+      arena.mount(host);arena.sync(game.draft?{...game,units:game.units.filter(v=>v.side===0)}:game);
       const u=current(game);
       arena.legal(u?.side===0&&game.winner===null?targets(game,u,mode):[],mode);
     }catch(error){
@@ -161,6 +191,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();swapPick=null;swapOut=null;renderBattle();
 });
 function setup(){
+  document.querySelector('.winner-reveal')?.remove();
   clearTimeout(timer);game=null;hideTip();
   document.querySelector('#openShop').hidden=stage==='shop';
   const squadComplete=picks.length===15&&GROUP_ORDER.every(key=>GROUPS[key][1].filter(t=>picks.includes(t)).length===GROUP_QUOTAS[key]);
@@ -196,7 +227,7 @@ function board(){
   const legal=human?targets(game,u,mode):[];
   let cells='';
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){
-    const v=at(game,x,y), hit=legal.some(p=>p.x===x&&p.y===y);
+    const occupant=at(game,x,y),v=game.draft&&occupant?.side===1?null:occupant, hit=legal.some(p=>p.x===x&&p.y===y);
     const name=String.fromCharCode(65+x)+(8-y);
     const ready=!!v&&v.side===0&&human&&available(game,0).some(a=>a.id===v.id),acted=!!v&&v.side===0&&game.activated[0].has(v.id);
     cells+=`<button class="square ${(x+y)%2?'dark':'light'} ${hit?'legal '+mode:''} ${v?.id===game.current?'active':''} ${ready?'available-unit':''} ${acted?'acted-unit':''}" data-x="${x}" data-y="${y}" ${v?unitAttrs(v.type):''} aria-label="${name}${v?' '+v.name+' '+v.hp+' HP':''}${ready?' ready to activate':''}${acted?' already acted':''}${hit?' available':''}">
@@ -208,7 +239,7 @@ function board(){
 }
 function activationTrack(){
   const readyCount=side=>available(game,side).filter(v=>game.current!==v.id).length;
-  return `<section class="panel activation-track"><div class="section-heading"><div><span class="eyebrow">FREE ACTIVATIONS · CYCLE ${game.round}</span><h2>Choose who acts</h2></div><span class="pill">${game.turnSide===0?'Your turn':'Enemy turn'}</span></div><p class="hint">Click a ready ally on the board to switch pieces. You can also use the portraits below.</p>
+  return `<section class="panel activation-track"><div class="section-heading"><div><span class="eyebrow">ROUND ${game.round} · TURN ${game.turn??1} · CYCLE ${game.cycle??1}</span><h2>Choose who acts</h2></div><span class="pill">${game.turnSide===0?'Your turn':'Enemy turn'}</span></div><p class="hint">Click a ready ally on the board to switch pieces. You can also use the portraits below.</p>
     <div class="activation-lanes">${[0,1].map(side=>`<div class="activation-lane ${game.turnSide===side?'current-side':''}"><span class="eyebrow">${side?'ENEMY':'YOUR'} PIECES · ${readyCount(side)} READY</span><div class="activation-pieces">${field(game,side).map(v=>{
       const chosen=game.current===v.id,acted=game.activated[side].has(v.id),ready=!acted&&!chosen;
       const select=side===0&&game.turnSide===0&&ready?`data-select-unit="${v.id}"`:'';
@@ -219,15 +250,45 @@ function activationTrack(){
 function draftPanel(){
   if(game.draft?.side!==0)return '';
   const d=game.draft;
-  return `<span class="eyebrow">${d.finale?'KING FINALE':'ROUND '+d.round}</span><h2>Choose your squad</h2>
-    <p class="hint">${d.finale?(d.redraft?'Finale re-draft: both Kings remain on their current squares with current HP and statuses. Select 1–2 eligible allies.':'Select 1–2 eligible allies. Your King enters with the squad.'):'Select 1–3 eligible pieces. The King remains in reserve.'}</p>
+  const required=d.required??(d.finale?1:3);
+  return `<span class="eyebrow">${d.finale?'KING FINALE':'ROUND '+d.round}</span><h2>Select ${required} ${required===1?'piece':'pieces'}</h2>
+    <p class="hint">${d.finale?(d.redraft?'Both Kings remain on their current squares with current HP and statuses.':'Your King enters with the squad.'):'The King remains in reserve.'} Both sides have the same squad limit.</p>
     <div class="draft-options">${game.units.filter(v=>v.side===0&&(v.type==='king'||picks.includes(v.type))).map(v=>{
       const status=rosterStatus(game,v),chosen=d.selected.includes(v.id);
       return `<button data-draft="${v.id}" ${status!=='Available'?'disabled':''} class="${chosen?'chosen':''}" ${unitAttrs(v.type)} title="${v.name} · ${status}">
         <span class="mini-icon">${icon(v.type)}</span><span><b>${v.name}</b><small>${status}${chosen?' · Selected':''}</small></span></button>`;
     }).join('')}</div>
-    <p class="hint">${d.selected.length} selected · Round ${game.round} · Your selected roster only</p>
-    <button data-confirm-draft class="primary" ${d.selected.length<1?'disabled':''}>Deploy squad</button>`;
+    <p class="hint">${d.selected.length} / ${required} selected · Round ${game.round}</p>
+    <button data-confirm-draft class="primary" ${d.selected.length!==required?'disabled':''}>Deploy squad</button>`;
+}
+function battleDock(u,human,canSkill){
+  if(game.draft)return `<div class="battle-dock draft-dock"><span>${game.draft.selected.length} / ${game.draft.required??1} selected · Enemy concealed</span><button class="primary" data-confirm-draft ${game.draft.selected.length===(game.draft.required??1)?'':'disabled'}>Deploy squad</button></div>`;
+  if(!human||!u||game.winner!==null)return '';
+  const t=TYPES[u.type];
+  return `<div class="battle-dock" role="toolbar" aria-label="Battle actions">
+    ${[['move','Move','1'],['attack','Attack','2'],['skill',t.skill,'3']].map(([m,label,key])=>`<button data-mode="${m}" class="${mode===m?'chosen':''}" aria-pressed="${mode===m}" ${m==='skill'&&!canSkill?'disabled':''}>${label} <kbd>${key}</kbd></button>`).join('')}
+    <button data-do="guard">Guard <kbd>4</kbd></button>
+    ${isQueen(u.type)?`<button data-do="stance" ${u.cd||game.energy[0]<5?'disabled':''}>Shift stance</button>`:''}
+  </div>`;
+}
+function squadOverview(){
+  const opened=new Set([...document.querySelectorAll('.squad-overview details[open]')].map(el=>el.dataset.rosterSide));
+  const portrait=(v,tag='')=>`<span class="squad-portrait ${tag}" title="${esc(v.name)}${tag?' · '+tag:''}" aria-label="${esc(v.name)}${tag?' '+tag:''}"><img src="./piece-icons/${v.type}.png" alt=""><small>${esc(v.name)}</small></span>`;
+  return `<section class="panel squad-overview"><div class="section-heading"><div><span class="eyebrow">FIELD INTELLIGENCE</span><h2>Squad overview</h2></div></div><div class="squad-overview-lanes">${[0,1].map(side=>{
+    const hidden=side===1&&!!game.draft;
+    const roster=(game.owned[side]||[]).map(type=>game.units.find(v=>v.side===side&&v.type===type)).filter(Boolean);
+    const deployed=game.draft?(!side?game.draft.selected.map(id=>game.units.find(v=>v.id===id)).filter(Boolean):[]):(game.roundRoster[side]||[]).map(id=>game.units.find(v=>v.id===id)).filter(Boolean);
+    return `<div class="squad-overview-lane ${side?'enemy':'ally'}"><strong>${side?'Enemy squad':'Your squad'}</strong><span class="muted">${game.draft?'Selected this round':'Deployed this round'}</span>
+      ${hidden?'<p class="hint">Enemy selection is concealed until deployment.</p>':`<div class="squad-portraits">${deployed.map(v=>portrait(v,v.hp<=0?'fallen':'')).join('')||'<span class="muted">No pieces selected</span>'}</div>
+      <details data-roster-side="${side}" ${opened.has(String(side))?'open':''}><summary>Full roster · ${roster.length}</summary><div class="squad-portraits">${roster.map(v=>portrait(v,v.hp<=0?'fallen':rosterStatus(game,v)==='Resting'?'resting':'')).join('')}</div></details>`}</div>`;
+  }).join('')}</div></section>`;
+}
+function announceWinner(){
+  if(document.querySelector('.winner-reveal'))return;
+  const overlay=document.createElement('div');overlay.className='winner-reveal '+(game.winner===0?'victory':'defeat');
+  overlay.setAttribute('role','status');overlay.innerHTML=`<div><span>CROWNFRONT · MATCH COMPLETE</span><h2>${game.winner===0?'Victory':'Defeat'}</h2><p>${game.winner===0?'Your army wins the battle.':'The enemy army wins the battle.'}</p></div>`;
+  document.body.append(overlay);
+  setTimeout(()=>overlay.remove(),matchMedia('(prefers-reduced-motion: reduce)').matches?1200:5200);
 }
 function renderBattle(){
   if(!game)return;
@@ -235,27 +296,25 @@ function renderBattle(){
   document.querySelector('#openShop').hidden=true;
   hideTip();
   const u=current(game), human=game.turnSide===0&&game.winner===null;
+  const latestFx=game.fx?.at(-1);
   const t=u?TYPES[u.type]:null;
   const canSkill=human && !!u && !u.cd && game.energy[0]>=t.cost && targets(game,u,'skill').length>0;
-  const bannerKey=game.winner!==null?'end':game.draft?'draft-'+game.draft.round+':'+(game.draft.finale?'finale':'normal'):game.round+':'+game.turnSide;
+  const bannerKey=game.winner!==null?'end':game.draft?'draft-'+game.draft.round+':'+(game.draft.finale?'finale':'normal'):game.round+':'+(game.turn??game.turnSide)+':'+game.turnSide;
+  if(game.winner!==null&&lastBanner!=='end')announceWinner();
   const bannerText=game.winner!==null?(game.winner===0?'Victory':'Defeat'):game.draft?(game.draft.finale?'Finale re-draft':'Deploy squad'):human?'Your turn':'Enemy turn';
   const banner=bannerKey!==lastBanner?`<div class="turn-sweep ${game.draft||human?'your-turn':'enemy-turn'}" role="status">${bannerText}</div>`:'';
   lastBanner=bannerKey;
   const rightContent=game.winner!==null?`<div class="eyebrow">MATCH COMPLETE</div><h2 class="result">${game.winner===0?'Victory':'Defeat'}</h2><p>${game.winner===0?'The enemy King has fallen.':'Your King has fallen.'}</p><button id="newGame" class="primary">New match</button>`:
     game.draft?draftPanel():!human?'<span class="eyebrow">ENEMY TURN</span><p class="hint thinking">Opponent is choosing a piece and action…</p>':!u?`<span class="eyebrow">YOUR TURN · FREE SELECTION</span><h2>Select a piece</h2><p class="hint">Choose any ready allied piece on the board or in the allied field list. It can act once this cycle.</p><span class="pill">${available(game,0).length} ready to activate</span>`:
     `<span class="eyebrow">YOUR ACTIVATION</span><div class="acting-unit ally" tabindex="0" ${unitAttrs(u.type)}><span class="mini-icon">${icon(u.type)}</span><div><h2>${u.name}</h2><small>SPD ${u.spd} · ${u.hp} HP</small></div></div>
-      <div class="action-list"><button data-mode="move" class="${mode==='move'?'chosen':''}" title="Move · 1 or M"><b>Move <kbd>1</kbd></b><small>Reposition</small></button>
-      <button data-mode="attack" class="${mode==='attack'?'chosen':''}" title="Attack · 2 or A"><b>Attack <kbd>2</kbd></b><small>${u.atk} base damage</small></button>
-      <button data-mode="skill" class="${mode==='skill'?'chosen':''}" ${canSkill?'':'disabled'} title="Unique skill · 3 or S"><b>${t.skill} <kbd>3</kbd></b><small>${u.cd?'Cooldown '+u.cd:t.cost+' energy'}</small></button>
-      <button data-do="guard" title="Guard · 4 or G"><b>Guard <kbd>4</kbd></b><small>Gain shield</small></button>
-      ${isQueen(u.type)?`<button data-do="stance" ${u.cd||game.energy[0]<5?'disabled':''}><b>Shift stance</b><small>${u.stance} · 5 energy</small></button>`:''}</div>
+      <p class="hint">Use the action bar on the board. ${t.skill} · ${u.cd?'Cooldown '+u.cd:t.cost+' energy'}.</p>
       <p class="hint">${mode==='skill'?esc(t.desc):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Click any ready ally on the board to switch pieces.</p>
       ${mode==='skill'?targets(game,u,'skill').filter(v=>v.side===0).map(v=>`<button class="quiet" data-skill-target="${v.id}">Use skill on ${esc(v.name)}</button>`).join(''):''}`;
   app.innerHTML=`<section class="battle">
-    <div class="battle-heading"><div><span class="eyebrow">${game.finale?'KING FINALE':'TACTICAL ARENA'}</span><h1>Round ${game.round}</h1></div><div class="battle-meta"><span class="pill">You ${game.score[0]} · ${game.score[1]} Enemy</span><button id="restart" class="quiet">End match</button></div></div>
+    <div class="battle-heading"><div><span class="eyebrow">${game.finale?'KING FINALE':'TACTICAL ARENA'} · TURN ${game.turn??1}</span><h1>Round ${game.round}</h1></div><div class="battle-meta"><span class="pill">You ${game.score[0]} · ${game.score[1]} Enemy</span><button id="restart" class="quiet">End match</button></div></div>
     <div class="battle-grid">
       <aside class="panel side-panel"><div class="section-heading"><div><span class="eyebrow">OPPOSITION</span><h2>Enemy field</h2></div></div>
-        ${field(game,1).map(v=>unitRow(v,1)).join('')}
+        ${game.draft?'<p class="hint">Enemy deployment is hidden until you deploy.</p>':field(game,1).map(v=>unitRow(v,1)).join('')}
         <div class="ward-info">Fallen ${game.eliminated[1]} / 8 · Score ${game.score[1]}<br>King ${game.finale?'deployed':'locked'}</div>
         <div class="energy">Enemy energy <b>${game.energy[1]} / ${game.maxEnergy[1]}</b></div>
         <div class="divider"></div><span class="eyebrow">YOUR COMMAND</span><h2>Allied field</h2>
@@ -264,13 +323,16 @@ function renderBattle(){
         <div class="energy">Squad energy <b>${game.energy[0]} / ${game.maxEnergy[0]}</b></div>
         <details><summary>Reserves · ${bench(game,0).length}</summary>${bench(game,0).map(v=>`<div class="reserve" tabindex="0" ${unitAttrs(v.type)}>${v.name} <small>${v.hp} HP</small></div>`).join('')}</details>
       </aside>
-      <div class="center-column"><div class="board-wrap ${view==='3d'?'three-board':''}">${banner}
+      <div class="center-column"><div class="board-wrap ${view==='3d'?'three-board':''} ${game.draft||human&&u?'has-dock':''}">${banner}
         <div class="view-tools"><span>${view==='3d'?'3D arena · Drag to rotate · Scroll to zoom':'2D tactical view'}</span>
           <div><button data-view="${view==='3d'?'2d':'3d'}">${view==='3d'?'2D view':'3D view'}</button>
           ${view==='3d'?'<button id="resetCamera">Reset camera</button>':''}</div></div>
-        ${view==='3d'?'<div id="sceneHost" class="scene-host"></div>':board()}</div>
+        ${view==='3d'?'<div id="sceneHost" class="scene-host"></div>':board()}
+        ${battleDock(u,human,canSkill)}</div>
+        <div class="combat-feedback-bar ${latestFx?'fx-'+latestFx.kind:''}" role="status" aria-live="polite"><span>COMBAT EFFECT</span><strong>${latestFx?esc(latestFx.label):'Waiting for an action'}</strong></div>
         <div class="legend"><span><i class="blue-dot"></i> Your army</span><span><i class="red-dot"></i> Enemy</span><span><i class="legal-dot"></i> Legal target</span></div>
-        ${activationTrack()}
+        ${game.draft?'':activationTrack()}
+        ${squadOverview()}
         <section class="panel log-panel arena-log"><div><span class="eyebrow">COMBAT FEED</span><h2>Battle log</h2></div><div class="log-list">${game.log.map(l=>`<div class="log-entry ${l.kind}">${esc(l.text)}</div>`).join('')}</div></section>
       </div>
       <aside class="right-column"><section class="panel action-panel">${rightContent}</section>
@@ -278,6 +340,7 @@ function renderBattle(){
     </div>
   </section>`;
   mountScene();
+  showCombatFeedback();
 }
 function schedule(){
   clearTimeout(timer);
@@ -407,7 +470,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.selectUnit){chooseReadyAlly(b.dataset.selectUnit);return;}
   if(b.dataset.skillTarget){if(mode==='skill')perform('skill',b.dataset.skillTarget);return;}
   if(!game||game.turnSide!==0)return;
-  if(b.dataset.mode){mode=b.dataset.mode;swapPick=null;swapOut=null;renderBattle();if(mode!=='swap'&&window.innerWidth<=700)document.querySelector('.board-wrap').scrollIntoView({block:'center',behavior:'smooth'});return;}
+  if(b.dataset.mode){mode=b.dataset.mode;swapPick=null;swapOut=null;renderBattle();return;}
   if(b.dataset.do){perform(b.dataset.do);return;}
   if(b.dataset.in){swapPick=b.dataset.in;renderBattle();return;}
   if(b.dataset.out){swapOut=b.dataset.out;renderBattle();return;}
@@ -431,7 +494,7 @@ if(pendingMatch){
   document.querySelector('#forfeitMatch').onclick=()=>{clearMatch();pendingMatch=null;dialog.close();};
   document.querySelector('#continueMatch').onclick=()=>{
     if(!pendingMatch)return;
-    game=pendingMatch.game;
+    game=pendingMatch.game;ensureDraftRules(game);
     if(Array.isArray(pendingMatch.ui?.picks))picks=pendingMatch.ui.picks.filter(t=>ROSTER.includes(t));
     mode=['move','attack','skill'].includes(pendingMatch.ui?.mode)?pendingMatch.ui.mode:'move';
     view=pendingMatch.ui?.view==='2d'?'2d':'3d';
