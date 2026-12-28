@@ -5,6 +5,8 @@ import {KING_OUTFITS} from './outfits.js';
 import {SHOP_CATALOG,STARTER_PIECES,TEMP_GEM_GRANT,renderShop} from './shop.js';
 import {entranceActive,playEntrance} from './entrance.js';
 import {MATCH_KEY,encodeMatch,decodeMatch} from './match-save.js';
+import {audio} from './audio.js';
+import {HUB_KEY,readHub,saveHub,renderHubPage} from './feature-pages.js';
 const app=document.querySelector('#app');
 const shapes={
   king:'<path d="M27 10h10v5h5v6h-5v8l8-3 5 7-8 16H22l-8-16 5-7 8 3v-8h-5v-6h5z"/>',
@@ -45,6 +47,13 @@ let picks=loadRoster(), game=null, mode='move', swapPick=null, swapOut=null, tim
 let view='3d', arena=null, sceneLoading=null;
 let lastBanner='';
 let fxGame=null,fxSeen=0;
+let blockedToastTimer=null;
+function showActionNotice(message){
+  let notice=app.querySelector('.action-notice');
+  if(!notice){notice=document.createElement('div');notice.className='action-notice';notice.setAttribute('role','status');app.append(notice);}
+  notice.textContent=message;notice.classList.remove('is-visible');requestAnimationFrame(()=>notice.classList.add('is-visible'));
+  clearTimeout(blockedToastTimer);blockedToastTimer=setTimeout(()=>notice?.classList.remove('is-visible'),2200);
+}
 function showOpticBeam(e){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
   svg.classList.add('optic-effect');svg.setAttribute('aria-hidden','true');
@@ -120,15 +129,15 @@ function showCombatFeedback(){
     }
   });
 }
-let stage='king', shopReturnStage='king', group='queen', previewType='queen', preview=null, previewLoading=null, arenaPrompt=false, arenaPromptDismissed=false;
-let presentedScreenKey='', arenaPromptClosing=false,forfeitOpen=false,endRevealActive=false;
+let stage='menu', shopReturnStage='menu', group='queen', previewType='queen', preview=null, previewLoading=null, arenaPrompt=false, arenaPromptDismissed=false;
+let presentedScreenKey='', arenaPromptClosing=false,forfeitOpen=false,endRevealActive=false,paused=false,battleRecorded=false,battleReward=0,battleMvp=null,hub=readHub();
 let shopReturnScroll=0;
 function presentScreen(key){
   if(presentedScreenKey===key)return;
   presentedScreenKey=key;
   const screen=app.firstElementChild;
   if(!screen)return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||hub.settings.reducedMotion)return;
   screen.classList.add('screen-enter');
   screen.addEventListener('animationend',event=>{
     if(event.target===screen&&event.animationName==='court-screen-enter')screen.classList.remove('screen-enter');
@@ -153,13 +162,14 @@ function closeArenaPrompt(afterClose){
   setTimeout(()=>{arenaPromptClosing=false;afterClose();},190);
 }
 function openRoyalShop(){
-  if(stage!=='king'&&stage!=='squad')return;
+  if(stage==='battle')return;
+  audio.unlock();audio.play('click');audio.play('shop');
   shopReturnStage=stage;shopReturnScroll=window.scrollY;
   stage='shop';setup();window.scrollTo(0,0);
 }
 function returnFromShop(){
   if(stage!=='shop')return;
-  stage=shopReturnStage==='squad'?'squad':'king';
+  stage=shopReturnStage||'menu';
   setup();
   requestAnimationFrame(()=>{
     window.scrollTo({top:shopReturnScroll,behavior:'instant'});
@@ -217,6 +227,7 @@ function mountScene(){
     const host=document.querySelector('#sceneHost');if(!host)return;
     try{
       if(!arena)arena=new Module.ArenaScene({select:selectSquare,hover:sceneTip,hide:hideTip});
+      arena.sensitivity=Math.max(.5,Math.min(2,Number(hub.settings.cameraSensitivity||100)/100));
       arena.mount(host);arena.sync(game.draft?{...game,units:game.units.filter(v=>v.side===0)}:game);
       const u=current(game);
       arena.legal(u?.side===0&&game.winner===null?targets(game,u,mode):[],mode);
@@ -240,6 +251,10 @@ document.addEventListener('keydown',e=>{
     if(forfeitOpen){forfeitOpen=false;renderBattle();schedule();e.preventDefault();return;}
     if(document.querySelector('#manual').open){document.querySelector('#manual').close();e.preventDefault();return;}
     if(stage==='shop'){returnFromShop();e.preventDefault();return;}
+    if(game&&stage==='battle'){
+      paused=!paused;clearTimeout(timer);renderBattle();if(!paused)schedule();e.preventDefault();return;
+    }
+    if(stage==='settings'&&game&&paused){stage='battle';renderBattle();e.preventDefault();return;}
     if(stage==='squad'){
       const index=GROUP_ORDER.indexOf(group);
       arenaPrompt=false;
@@ -247,6 +262,7 @@ document.addEventListener('keydown',e=>{
       else stage='king';
       setup();window.scrollTo(0,0);e.preventDefault();return;
     }
+    if(['settings','roster','formation','challenges','codex','records','credits','tutorial'].includes(stage)){stage='menu';setup();window.scrollTo(0,0);e.preventDefault();return;}
     if(game&&game.turnSide===0&&game.winner===null&&!game.draft&&current(game)){
       mode='move';renderBattle();e.preventDefault();
     }
@@ -271,28 +287,71 @@ document.addEventListener('keydown',e=>{
 });
 function setup(){
   document.querySelector('.winner-reveal')?.remove();
-  clearTimeout(timer);game=null;hideTip();
-  document.querySelector('#openShop').hidden=stage==='shop';
+  if(stage!=='battle')audio.stopBattle();
+  clearTimeout(timer);if(!(stage==='settings'&&game&&paused))game=null;hideTip();
+  document.querySelector('#openShop').hidden=stage==='shop'||stage==='battle';
+  document.querySelector('#mainMenu').hidden=stage==='menu'||stage==='battle';
+  document.querySelector('#help').hidden=stage==='battle';
   const squadComplete=picks.length===15&&GROUP_ORDER.every(key=>GROUPS[key][1].filter(t=>picks.includes(t)).length===GROUP_QUOTAS[key]);
-  arenaPrompt=stage==='squad'&&squadComplete&&!arenaPromptDismissed;
+  arenaPrompt=stage==='squad'&&group==='pawn'&&squadComplete&&!arenaPromptDismissed;
   if(stage==='squad'){
     const selected=selectedType(group);
     if(!GROUPS[group][1].includes(previewType)||(!picks.includes(previewType)&&picks.includes(selected)))previewType=selected;
   }
   if(arena){arena.dispose();arena=null;}
   if(stage==='shop')app.innerHTML=renderShop({gems,ownedPieces,ownedOutfits,equipped:kingOutfit});
+  else if(['menu','settings','roster','formation','challenges','codex','records','credits','tutorial'].includes(stage)){
+    const context={hub,ownedPieces,picks,ownedOutfits,kingOutfit,gems,stats,records:hub.records.matches,savedMatch:!!decodeMatch(localStorage.getItem(MATCH_KEY)),rosterCount:ownedPieces.length+1,pausedGame:!!(game&&paused)};
+    app.innerHTML=renderHubPage(stage,context);
+  }
   else app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,outfit:kingOutfit,ownedPieces,ownedOutfits,arenaPrompt});
   presentScreen(stage==='squad'?'squad:'+group:stage);
-  mountPreview();
+  if(stage==='king'||stage==='squad')mountPreview();
 }
-function start(){
+function showLoadingTransition(){
+  const loader=document.createElement('div');loader.className='court-loader';loader.setAttribute('role','status');loader.innerHTML='<div class="court-loader-mark" aria-hidden="true"></div><span>Returning to the royal court</span>';
+  document.body.append(loader);
+  const duration=hub.settings.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches?700:1150;
+  setTimeout(()=>{loader.classList.add('is-leaving');stage='menu';setup();window.scrollTo(0,0);audio.startMusic();setTimeout(()=>loader.remove(),320);},duration);
+}
+function start(challengeMode=false){
   if(picks.length!==15||!GROUP_ORDER.every(key=>GROUPS[key][1].filter(t=>picks.includes(t)).length===GROUP_QUOTAS[key]))return;
   if(preview){preview.dispose();preview=null;}
-  game=createGame(stats,picks);
+  const challenge=challengeMode?hub.challengeId:'standard';
+  const enemyPreferences={
+    standard:[],
+    iron:['warqueen','bulwark','breaker','dark','vanguard','shield','sapper','herald'],
+    winter:['oraclequeen','light','oracle','duskstep','medic','guard','squire','herald'],
+    laststand:['warqueen','solstice','duskstep','trickster','dark','alchemist','lancer','runner']
+  }[challenge]||[];
+  game=createGame(stats,picks,enemyPreferences);stage='battle';paused=false;battleRecorded=false;battleReward=0;battleMvp=null;
+  game.enemyTactic=({standard:'balanced',iron:'fortress',winter:'support',laststand:'aggressive'})[challenge]||'balanced';
+  hub.activeChallenge=challenge;hub.challengePending=false;saveHub(hub);
+  if(['iron','winter'].includes(challenge))game.maxEnergy[0]=6;
+  if(['iron','laststand'].includes(challenge))for(const unit of game.units.filter(v=>v.side===1)){
+    unit.maxHp=Math.round(unit.maxHp*1.16);unit.hp=unit.maxHp;unit.atk+=2;unit.def+=1;
+  }
   for(const unit of game.units)if(sharesKingPalette(unit.type))
     unit.appearance={...(unit.side?ENEMY_APPEARANCE:unit.type==='king'?appearance:DEFAULT_APPEARANCE)};
   for(const unit of game.units)if(unit.type==='king'&&unit.side===0)unit.outfit=kingOutfit;
   mode='move';swapPick=null;swapOut=null;lastBanner='';hideTip();renderBattle();window.scrollTo(0,0);schedule();
+}
+function continueSavedMatch(){
+  const saved=decodeMatch(localStorage.getItem(MATCH_KEY));
+  if(!saved){stage='king';setup();return;}
+  game=saved.game;ensureDraftRules(game);
+  if(Array.isArray(saved.ui?.picks))picks=saved.ui.picks.filter(t=>ROSTER.includes(t));
+  mode=['move','attack','skill'].includes(saved.ui?.mode)?saved.ui.mode:'move';
+  view=saved.ui?.view==='2d'?'2d':'3d';stage='battle';paused=false;forfeitOpen=false;battleRecorded=false;battleReward=0;
+  if(preview){preview.dispose();preview=null;}
+  lastBanner='';renderBattle();window.scrollTo(0,0);schedule();
+}
+function checkChallengeLimit(){
+  if(!game||game.winner!==null||hub.activeChallenge!=='laststand'||game.round<=8)return false;
+  game.winner=1;game.draft=null;game.current=null;
+  game.log.unshift({text:'The Last Crown’s eight-round limit has expired.','kind':'system'});
+  game.log.unshift({text:'The opposing company wins the trial by the round limit.','kind':'system'});
+  return true;
 }
 function status(u){
   return [u.shield?'Shield '+u.shield:'',u.poison?'Poison '+u.poison:'',u.break?'Armor break':'',u.stun?'Stunned':'',u.buff?'Empowered':'',u.ward?'Castling ward':'',u.promoted?'Veteran':''].filter(Boolean);
@@ -333,7 +392,10 @@ function draftPanel(){
   const required=d.required??(d.finale?1:3);
   return `<span class="eyebrow">${d.finale?'KING FINALE':'ROUND '+d.round}</span><h2>Select ${required} ${required===1?'piece':'pieces'}</h2>
     <p class="hint">${d.finale?(d.redraft?'Both Kings remain on their current squares with current HP and statuses.':'Your King enters with the squad.'):'The King remains in reserve.'} Both sides have the same squad limit.</p>
-    <div class="draft-options">${game.units.filter(v=>v.side===0&&(v.type==='king'||picks.includes(v.type))).map(v=>{
+    <div class="draft-options">${game.units.filter(v=>v.side===0&&(v.type==='king'||picks.includes(v.type))).sort((a,b)=>{
+      const order=(hub.formationOrder||[]).filter(t=>picks.includes(t));for(const t of picks)if(!order.includes(t))order.push(t);
+      const ai=a.type==='king'?-1:order.indexOf(a.type),bi=b.type==='king'?-1:order.indexOf(b.type);return ai-bi;
+    }).map(v=>{
       const status=rosterStatus(game,v),chosen=d.selected.includes(v.id);
       return `<button data-draft="${v.id}" ${status!=='Available'?'disabled':''} class="${chosen?'chosen':''}" ${unitAttrs(v.type)} title="${v.name} · ${status}">
         <span class="mini-icon">${icon(v.type)}</span><span><b>${v.name}</b><small>${status}${chosen?' · Selected':''}</small></span></button>`;
@@ -346,7 +408,7 @@ function battleDock(u,human,canSkill){
   if(!human||!u||game.winner!==null)return '';
   const t=u.type==='mirage'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];
   return `<div class="battle-dock" role="toolbar" aria-label="Battle actions">
-    ${[['move','Move','1'],['attack','Attack','2'],['skill',t.skill,'3']].map(([m,label,key])=>`<button data-mode="${m}" class="${mode===m?'chosen':''}" aria-pressed="${mode===m}" ${m==='skill'&&!canSkill?'disabled':''}>${label} <kbd>${key}</kbd></button>`).join('')}
+    ${[['move','Move','1'],['attack','Attack','2'],['skill',t.skill,'3']].map(([m,label,key])=>{const reason=u.cd?'Skill cooling down for '+u.cd+' cycle(s)':game.energy[0]<t.cost?'Need '+t.cost+' energy':'No valid skill target';return `<button data-mode="${m}" class="${mode===m?'chosen':''}" aria-pressed="${mode===m}" ${m==='skill'&&!canSkill?`disabled title="${reason}" aria-label="${label}. ${reason}."`:''}>${label} <kbd>${key}</kbd></button>`;}).join('')}
     <button data-do="guard">Guard <kbd>4</kbd></button>
     ${isQueen(u.type)?`<button data-do="stance" ${u.cd||game.energy[0]<5?'disabled':''}>Shift stance</button>`:''}
   </div>`;
@@ -363,30 +425,55 @@ function squadOverview(){
       <details data-roster-side="${side}" ${opened.has(String(side))?'open':''}><summary>Full roster · ${roster.length}</summary><div class="squad-portraits">${roster.map(v=>portrait(v,v.hp<=0?'fallen':rosterStatus(game,v)==='Resting'?'resting':'')).join('')}</div></details>`}</div>`;
   }).join('')}</div></section>`;
 }
+function saveBattleRecord(result){
+  if(!game||battleRecorded)return;
+  let damage=0,promotions=0,mvpType=null,best=0;
+  const dealt=new Map();
+  for(const entry of game.log){
+    const hit=entry.text.match(/^(.+?) → .+ · (\d+) damage/);
+    if(hit){const attacker=game.units.find(v=>v.name===hit[1]&&v.side===0);if(attacker){const amount=Number(hit[2]);damage+=amount;dealt.set(attacker.type,(dealt.get(attacker.type)||0)+amount);}}
+    if(entry.text.includes('promoted to Veteran'))promotions++;
+  }
+  for(const [type,value] of dealt)if(value>best){best=value;mvpType=type;}
+  const reward=result==='Victory'?({standard:120,iron:180,winter:180,laststand:260}[hub.activeChallenge]||120):0;
+  const entry={result,date:new Date().toISOString(),rounds:game.round,score:[...game.score],unitsLost:game.eliminated[0]||0,promotions,damage,mvp:mvpType,reward,challenge:hub.challengeId==='standard'?'Royal campaign':({iron:'Iron Procession',winter:'Winter’s Advance',laststand:'The Last Crown'}[hub.challengeId]||'Royal campaign')};
+  hub.records.matches.unshift(entry);hub.records.matches=hub.records.matches.slice(0,60);
+  battleMvp=mvpType;if(mvpType)hub.favoriteUnit=mvpType;
+  saveHub(hub);battleReward=reward;
+  if(reward){gems+=reward;save('crownfront.gems.v1',gems);}
+  battleRecorded=true;
+}
 function announceWinner(){
   if(document.querySelector('.winner-reveal'))return;
+  audio.stopBattle();
+  saveBattleRecord(game.winner===0?'Victory':'Defeat');audio.play(game.winner===0?'victory':'defeat');
   const overlay=document.createElement('div');overlay.className='winner-reveal '+(game.winner===0?'victory':'defeat');
   overlay.setAttribute('role','status');overlay.innerHTML=`<div><span>CROWNFRONT · MATCH COMPLETE</span><h2>${game.winner===0?'Victory':'Defeat'}</h2><p>${game.winner===0?'Your army wins the battle.':'Your King has fallen. The court awaits your return.'}</p></div>`;
   document.body.append(overlay);
   if(game.winner===1){
     endRevealActive=true;
     setTimeout(()=>overlay.classList.add('is-leaving'),matchMedia('(prefers-reduced-motion: reduce)').matches?1700:4200);
-    setTimeout(()=>{overlay.remove();endRevealActive=false;clearMatch();clearTimeout(timer);game=null;stage='king';setup();window.scrollTo(0,0);},matchMedia('(prefers-reduced-motion: reduce)').matches?2200:4800);
-  }else setTimeout(()=>overlay.remove(),matchMedia('(prefers-reduced-motion: reduce)').matches?1200:5200);
+    setTimeout(()=>{overlay.remove();endRevealActive=false;clearMatch();clearTimeout(timer);game=null;paused=false;showLoadingTransition();},matchMedia('(prefers-reduced-motion: reduce)').matches||hub.settings.reducedMotion?2200:4800);
+  }else {endRevealActive=true;setTimeout(()=>{overlay.classList.add('is-leaving');setTimeout(()=>{overlay.remove();endRevealActive=false;clearMatch();clearTimeout(timer);game=null;paused=false;showLoadingTransition();},450);},matchMedia('(prefers-reduced-motion: reduce)').matches||hub.settings.reducedMotion?1200:5200);}
 }
 function announceForfeit(){
   if(endRevealActive)return;
+  audio.stopBattle();
+  saveBattleRecord('Forfeit');audio.play('defeat');
   endRevealActive=true;forfeitOpen=false;app.querySelector('.forfeit-backdrop')?.remove();clearMatch();clearTimeout(timer);
   const overlay=document.createElement('div');overlay.className='winner-reveal forfeited';
   overlay.setAttribute('role','status');overlay.innerHTML='<div><span>CROWNFRONT · BATTLE ENDED</span><h2>Fight forfeited</h2><p>Your banner falls. The court is waiting.</p></div>';
   document.body.append(overlay);
   setTimeout(()=>overlay.classList.add('is-leaving'),matchMedia('(prefers-reduced-motion: reduce)').matches?1300:3300);
-  setTimeout(()=>{overlay.remove();endRevealActive=false;game=null;stage='king';setup();window.scrollTo(0,0);},matchMedia('(prefers-reduced-motion: reduce)').matches?1800:3900);
+  setTimeout(()=>{overlay.remove();endRevealActive=false;game=null;paused=false;showLoadingTransition();},matchMedia('(prefers-reduced-motion: reduce)').matches||hub.settings.reducedMotion?1800:3900);
 }
 function renderBattle(){
   if(!game)return;
+  stage='battle';
+  if(paused||game.winner!==null)audio.stopBattle();else audio.startBattle();
   saveMatch();
   document.querySelector('#openShop').hidden=true;
+  document.querySelector('#mainMenu').hidden=true;document.querySelector('#help').hidden=true;
   hideTip();
   const u=current(game), human=game.turnSide===0&&game.winner===null;
   const latestFx=game.fx?.at(-1);
@@ -397,14 +484,14 @@ function renderBattle(){
   const bannerText=game.winner!==null?(game.winner===0?'Victory':'Defeat'):game.draft?(game.draft.finale?'Finale re-draft':'Deploy squad'):human?'Your turn':'Enemy turn';
   const banner=bannerKey!==lastBanner?`<div class="turn-sweep ${game.draft||human?'your-turn':'enemy-turn'}" role="status">${bannerText}</div>`:'';
   lastBanner=bannerKey;
-  const rightContent=game.winner!==null?`<div class="eyebrow">MATCH COMPLETE</div><h2 class="result">${game.winner===0?'Victory':'Defeat'}</h2><p>${game.winner===0?'The enemy King has fallen.':'Your King has fallen.'}</p><button id="newGame" class="primary">New match</button>`:
+  const rightContent=game.winner!==null?`<div class="eyebrow">MATCH COMPLETE</div><h2 class="result">${game.winner===0?'Victory':'Defeat'}</h2><p>${game.winner===0?'The enemy King has fallen.':'Your King has fallen.'}</p><div class="result-summary"><span>FINAL SCORE <b>${game.score[0]} — ${game.score[1]}</b></span><span>ROUNDS <b>${game.round}</b></span><span>COMPANIONS LOST <b>${game.eliminated[0]}</b></span><span>MVP <b>${battleMvp?esc(TYPES[battleMvp]?.name||battleMvp):'No damage recorded'}</b></span>${battleReward?`<span>SHOP WALLET <b>◇ ${battleReward} gems added</b></span>`:''}</div><button id="newGame" class="primary">Play again →</button><button class="quiet" data-hub="records">View battle report</button>`:
     game.draft?draftPanel():!human?'<span class="eyebrow">ENEMY TURN</span><p class="hint thinking">Opponent is choosing a piece and action…</p>':!u?`<span class="eyebrow">YOUR TURN · FREE SELECTION</span><h2>Select a piece</h2><p class="hint">Choose any ready allied piece on the board or in the allied field list. It can act once this cycle.</p><span class="pill">${available(game,0).length} ready to activate</span>`:
     `<span class="eyebrow">YOUR ACTIVATION</span><div class="acting-unit ally" tabindex="0" ${unitAttrs(u.type)}><span class="mini-icon">${icon(visualType(u))}</span><div><h2>${displayName(u)}</h2><small>SPD ${u.spd} · ${u.hp} HP</small></div></div>
       <p class="hint">Use the action bar on the board. ${t.skill} · ${u.cd?'Cooldown '+u.cd:t.cost+' energy'}.</p>
       <p class="hint">${mode==='skill'?esc(t.desc)+(t.effect==='optic'?' Select an enemy to center the barrage.':t.effect==='teleport'?' Select an enemy; Duskstep strikes every deployed enemy in sequence and returns.':t.effect==='copy'?' Select any deployed piece to copy its look and unique skill. The disguise breaks at 25% HP.':''):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Click any ready ally on the board to switch pieces.</p>
       ${mode==='skill'?targets(game,u,'skill').filter(v=>v.side===0).map(v=>`<button class="quiet" data-skill-target="${v.id}">Use skill on ${esc(v.name)}</button>`).join(''):''}`;
   app.innerHTML=`<section class="battle">
-    <div class="battle-heading"><div><span class="eyebrow">${game.finale?'KING FINALE':'TACTICAL ARENA'} · TURN ${game.turn??1}</span><h1>Round ${game.round}</h1></div><div class="battle-meta"><span class="pill">You ${game.score[0]} · ${game.score[1]} Enemy</span><button id="restart" class="quiet">End match</button></div></div>
+    <div class="battle-heading"><div><span class="eyebrow">${game.finale?'KING FINALE':'TACTICAL ARENA'} · TURN ${game.turn??1}</span><h1>Round ${game.round}</h1></div><div class="battle-meta"><span class="pill">You ${game.score[0]} · ${game.score[1]} Enemy</span><button id="pauseBattle" class="quiet">Ⅱ Pause <kbd>Esc</kbd></button></div></div>
     <div class="battle-grid">
       <aside class="panel side-panel"><div class="section-heading"><div><span class="eyebrow">OPPOSITION</span><h2>Enemy field</h2></div></div>
         ${game.draft?'<p class="hint">Enemy deployment is hidden until you deploy.</p>':field(game,1).map(v=>unitRow(v,1)).join('')}
@@ -423,7 +510,7 @@ function renderBattle(){
         ${view==='3d'?'<div id="sceneHost" class="scene-host"></div>':board()}
         ${battleDock(u,human,canSkill)}</div>
         <div class="combat-feedback-bar ${latestFx?'fx-'+latestFx.kind:''}" role="status" aria-live="polite"><span>COMBAT EFFECT</span><strong>${latestFx?esc(latestFx.label):'Waiting for an action'}</strong></div>
-        <div class="legend"><span><i class="blue-dot"></i> Your army</span><span><i class="red-dot"></i> Enemy</span><span><i class="legal-dot"></i> Legal target</span></div>
+        <div class="legend"><span><i class="blue-dot"></i> Your army</span><span><i class="red-dot"></i> Enemy</span><span><i class="legal-dot"></i> ${mode==='move'?'Legal move squares':mode==='attack'?'Attack range · adjacent':'Skill range · selected unit'}</span></div>
         ${game.draft?'':activationTrack()}
         ${squadOverview()}
         <section class="panel log-panel arena-log"><div><span class="eyebrow">COMBAT FEED</span><h2>Battle log</h2></div><div class="log-list">${game.log.map(l=>`<div class="log-entry ${l.kind}">${esc(l.text)}</div>`).join('')}</div></section>
@@ -431,24 +518,34 @@ function renderBattle(){
       <aside class="right-column"><section class="panel action-panel">${rightContent}</section>
       </aside>
     </div>
-  </section>${forfeitOpen?`<div class="forfeit-backdrop"><section class="forfeit-screen" role="dialog" aria-modal="true" aria-labelledby="forfeit-title"><span class="eyebrow">BATTLE PAUSED · ROUND ${game.round}</span><div class="forfeit-sigil" aria-hidden="true">⚔</div><h2 id="forfeit-title">Would you like to forfeit your fight?</h2><p>Your current battle will end and you’ll return to the Royal Chamber.</p><div class="forfeit-actions"><button id="cancelForfeit" class="quiet">Stay in the battle</button><button id="confirmForfeit" class="primary danger-action">Forfeit fight</button></div></section></div>`:''}`;
+  </section>${forfeitOpen?`<div class="forfeit-backdrop"><section class="forfeit-screen" role="dialog" aria-modal="true" aria-labelledby="forfeit-title"><span class="eyebrow">BATTLE PAUSED · ROUND ${game.round}</span><div class="forfeit-sigil" aria-hidden="true">⚔</div><h2 id="forfeit-title">Would you like to forfeit your fight?</h2><p>Your current battle will end and you’ll return to the Royal Chamber.</p><div class="forfeit-actions"><button id="cancelForfeit" class="quiet">Stay in the battle</button><button id="confirmForfeit" class="primary danger-action">Forfeit fight</button></div></section></div>`:''}${paused?`<div class="pause-backdrop"><section class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-mark" aria-hidden="true">Ⅱ</div><span class="eyebrow">BATTLE PAUSED · ROUND ${game.round}</span><h2 id="pauseTitle">Take your time.</h2><p>Your battle state is autosaved on this device.</p><div class="pause-actions"><button class="primary" id="resumeBattle">Resume battle</button><button class="quiet" data-hub="pause-settings">Settings</button><button class="quiet" id="pauseManual">Field manual</button><button class="quiet" id="quitToMenu">Quit to menu · Save battle</button><button class="quiet danger-action" id="pauseForfeit">Forfeit fight</button></div></section></div>`:''}`;
   presentScreen('battle');
   mountScene();
   showCombatFeedback();
 }
 function schedule(){
   clearTimeout(timer);
-  if(!forfeitOpen&&!endRevealActive&&game && game.winner===null && !game.draft && game.turnSide===1){
-    timer=setTimeout(()=>{if(document.querySelector('#manual').open){schedule();return;}if(!game)return;aiStep(game);mode='move';renderBattle();schedule();},650);
+  if(!paused&&!forfeitOpen&&!endRevealActive&&game && game.winner===null && !game.draft && game.turnSide===1){
+    timer=setTimeout(()=>{if(document.querySelector('#manual').open){schedule();return;}if(!game||paused)return;const before=game.log.length,score=[...game.score];aiStep(game,game.enemyTactic||'balanced');if(game.log.length>before){const latest=game.log[0]?.text||'';if(game.score.some((value,i)=>value>score[i])&&game.winner===null)audio.play('roundWin');else if(latest.includes('Veilstride'))audio.play('duskstep');else if(latest.includes('Living guise'))audio.play('mirage');else if(latest.includes('Sunflare barrage'))audio.play('solsticeBarrage');else if(latest.includes('optic beam'))audio.play('solsticeBeam');else audio.play(latest.includes('guards')?'guard':latest.includes('moves to')?'move':latest.includes('uses')?'skill':'attack');}checkChallengeLimit();mode='move';renderBattle();schedule();},650);
   }
 }
 function perform(m,id=null,x=null,y=null){
   if(!game||game.turnSide!==0||current(game)?.side!==0)return;
-  if(act(game,m,id,x,y)){mode='move';swapPick=null;swapOut=null;renderBattle();schedule();}
+  const actor=current(game),score=[...game.score];
+  if(act(game,m,id,x,y)){
+    if(game.score.some((value,i)=>value>score[i])&&game.winner===null)audio.play('roundWin');
+    else if(m==='skill'&&actor?.type==='mirage')audio.play('mirage');
+    else if(m==='skill'&&actor?.type==='duskstep')audio.play('duskstep');
+    else if(m==='skill'&&actor?.type==='solstice')audio.play('solsticeBarrage');
+    else if(m==='attack'&&actor?.type==='solstice')audio.play('solsticeBeam');
+    else audio.play(m==='move'?'move':m==='guard'?'guard':m==='skill'?'skill':m==='attack'?'attack':'click');
+    checkChallengeLimit();mode='move';swapPick=null;swapOut=null;renderBattle();schedule();
+  }
 }
 function chooseReadyAlly(id){
   if(!game||game.turnSide!==0||game.winner!==null||game.draft||!available(game,0).some(v=>v.id===id))return false;
   if(!selectUnit(game,id,0))return false;
+  audio.play('select');
   mode='move';swapPick=null;swapOut=null;renderBattle();schedule();return true;
 }
 function selectSquare(x,y){
@@ -458,13 +555,63 @@ function selectSquare(x,y){
   // Friendly skill targets remain available through the explicit target buttons.
   if(v?.side===0&&v.id!==game.current&&chooseReadyAlly(v.id))return;
   if(!current(game)){
+    showActionNotice('Select a ready allied piece before choosing an action.');
     return;
   }
-  if(mode==='move')perform('move',null,x,y);
-  else if((mode==='attack'||mode==='skill')&&v)perform(mode,v.id,x,y);
+  if(mode==='move'){
+    if(targets(game,current(game),'move').some(p=>p.x===x&&p.y===y))perform('move',null,x,y);
+    else showActionNotice('That square is blocked or outside this piece’s movement range.');
+  }
+  else if((mode==='attack'||mode==='skill')&&v){
+    if(targets(game,current(game),mode).some(p=>p.id===v.id))perform(mode,v.id,x,y);
+    else showActionNotice('That piece is outside range or not a valid target. Highlighted squares show valid targets.');
+  }else if(mode==='attack'||mode==='skill')showActionNotice('Select a highlighted enemy target for this action.');
 }
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
+  audio.unlock();audio.play('click');
+  if(b.dataset.hub){
+    const action=b.dataset.hub;
+    if(action==='play'){hub.challengePending=false;saveHub(hub);game=null;paused=false;stage='king';setup();window.scrollTo(0,0);return;}
+    if(action==='continue'){continueSavedMatch();return;}
+    if(action==='start-challenge'){hub.challengePending=true;saveHub(hub);group='queen';previewType=selectedType(group);stage='squad';arenaPrompt=picks.length===15;setup();window.scrollTo(0,0);return;}
+    if(action==='menu'){if(game&&stage==='battle'){paused=true;clearTimeout(timer);renderBattle();}else{stage='menu';setup();window.scrollTo(0,0);}return;}
+    if(action==='back'){if(game&&paused){stage='battle';renderBattle();}else{stage='menu';setup();}return;}
+    if(action==='resume'){if(game){stage='battle';paused=false;renderBattle();schedule();}return;}
+    if(action==='pause-settings'){paused=true;saveMatch();stage='settings';setup();return;}
+    if(action==='preview-audio'){audio.play('skill');return;}
+    if(action==='save-preset'){
+      const input=app.querySelector('#presetName'),name=input?.value.trim();if(!name){input?.focus();return;}
+      const order=(hub.formationOrder||[]).filter(t=>picks.includes(t));for(const t of picks)if(!order.includes(t))order.push(t);
+      hub.formationPresets[name]={picks:[...picks],order};saveHub(hub);setup();return;
+    }
+    if(action==='clear-compare'){hub.compareUnits=[];saveHub(hub);setup();return;}
+    if(action==='codexTab')return;
+    if(['roster','formation','challenges','codex','records','settings','credits','tutorial'].includes(action)){
+      if(game&&stage==='battle'){paused=true;saveMatch();}
+      if(action==='tutorial')hub.tutorialStep=0;
+      stage=action;setup();window.scrollTo(0,0);return;
+    }
+    if(action==='shop'){openRoyalShop();return;}
+  }
+  if(b.id==='resumeBattle'){paused=false;renderBattle();schedule();return;}
+  if(b.id==='pauseBattle'){paused=true;clearTimeout(timer);renderBattle();return;}
+  if(b.id==='pauseManual'){document.querySelector('#manual').showModal();return;}
+  if(b.id==='quitToMenu'){saveMatch();clearTimeout(timer);paused=false;forfeitOpen=false;game=null;stage='menu';setup();window.scrollTo(0,0);return;}
+  if(b.id==='pauseForfeit'){paused=false;forfeitOpen=true;renderBattle();document.querySelector('#cancelForfeit')?.focus();return;}
+  if(b.dataset.codexTab){hub.codexTab=b.dataset.codexTab;saveHub(hub);setup();return;}
+  if(b.dataset.challenge){hub.challengeId=b.dataset.challenge;saveHub(hub);setup();return;}
+  if(b.dataset.orderMove!==undefined){
+    const order=(hub.formationOrder||[]).filter(t=>picks.includes(t));for(const t of picks)if(!order.includes(t))order.push(t);
+    const from=Number(b.dataset.orderMove),to=from+Number(b.dataset.delta);if(to>=0&&to<order.length){[order[from],order[to]]=[order[to],order[from]];hub.formationOrder=order;saveHub(hub);setup();}return;
+  }
+  if(b.dataset.loadPreset){const preset=hub.formationPresets[b.dataset.loadPreset];if(preset){picks=preset.picks.filter(t=>ownedPieces.includes(t));if(picks.length>15)picks=picks.slice(0,15);hub.formationOrder=(preset.order||picks).filter(t=>picks.includes(t));save('crownfront.roster.v1',picks);saveHub(hub);stage='squad';group='queen';previewType=selectedType(group);setup();window.scrollTo(0,0);}return;}
+  if(b.dataset.deletePreset){delete hub.formationPresets[b.dataset.deletePreset];saveHub(hub);setup();return;}
+  if(b.dataset.tutorial){
+    const max=4,step=Number(hub.tutorialStep||0)+(b.dataset.tutorial==='previous'?-1:1);
+    if(b.dataset.tutorial==='finish'){hub.tutorialComplete=true;saveHub(hub);stage='menu';setup();return;}
+    hub.tutorialStep=Math.max(0,Math.min(max,step));saveHub(hub);setup();return;
+  }
   if(b.id==='closeShop'){returnFromShop();return;}
   if(b.id==='freeGems'&&stage==='shop'){
     gems+=TEMP_GEM_GRANT;save('crownfront.gems.v1',gems);
@@ -569,11 +716,11 @@ app.addEventListener('click',e=>{
   if(b.dataset.pick){const t=b.dataset.pick;if(picks.includes(t))picks=picks.filter(v=>v!==t);else if(picks.length<3)picks.push(t);setup();return;}
   if(b.id==='start'){
     app.querySelector('.arena-prompt-backdrop')?.classList.add('is-leaving');
-    if(!entranceActive())playEntrance().then(start);
+    if(!entranceActive())playEntrance().then(()=>start(!!hub.challengePending));
     return;
   }
-  if(b.id==='newGame'){stage='king';setup();window.scrollTo(0,0);return;}
-  if(b.id==='restart'){forfeitOpen=true;clearTimeout(timer);renderBattle();document.querySelector('#cancelForfeit')?.focus();return;}
+  if(b.id==='newGame'){hub.challengePending=false;start(false);return;}
+  if(b.id==='restart'){paused=true;clearTimeout(timer);renderBattle();return;}
   if(b.id==='cancelForfeit'){forfeitOpen=false;renderBattle();schedule();return;}
   if(b.id==='confirmForfeit'){announceForfeit();return;}
   if(b.dataset.view){view=b.dataset.view;renderBattle();return;}
@@ -590,10 +737,50 @@ app.addEventListener('click',e=>{
     selectSquare(Number(b.dataset.x),Number(b.dataset.y));
   }
 });
-document.querySelector('#help').onclick=()=>document.querySelector('#manual').showModal();
-document.querySelector('#closeHelp').onclick=()=>document.querySelector('#manual').close();
+app.addEventListener('change',e=>{
+  const input=e.target;
+  if(!(input instanceof HTMLInputElement))return;
+  if(input.dataset.setting){
+    const key=input.dataset.setting;
+    hub.settings[key]=input.type==='checkbox'?input.checked:Number(input.value);
+    saveHub(hub);audio.applySettings(hub.settings);
+    const output=app.querySelector(`[data-setting-value="${key}"]`);
+    if(output)output.textContent=input.value+'%';
+    document.documentElement.dataset.reducedMotion=hub.settings.reducedMotion?'true':'false';
+    document.documentElement.style.setProperty('--screen-enter-duration',`${Math.round(360*100/Math.max(50,Number(hub.settings.animationSpeed)||100))}ms`);
+    document.documentElement.style.setProperty('--interaction-duration',`${Math.round(150*100/Math.max(50,Number(hub.settings.animationSpeed)||100))}ms`);
+    if(arena)arena.sensitivity=Math.max(.5,Math.min(2,Number(hub.settings.cameraSensitivity||100)/100));
+    return;
+  }
+  if(input.dataset.compare){
+    let values=[...(hub.compareUnits||[])];
+    if(input.checked){if(values.length>=2){input.checked=false;audio.play('blocked');return;}values.push(input.dataset.compare);}
+    else values=values.filter(t=>t!==input.dataset.compare);
+    hub.compareUnits=values;saveHub(hub);setup();return;
+  }
+  if(input.dataset.compareOutfit){
+    let values=[...(hub.compareOutfits||[])];
+    if(input.checked){if(values.length>=2){input.checked=false;audio.play('blocked');return;}values.push(input.dataset.compareOutfit);}
+    else values=values.filter(t=>t!==input.dataset.compareOutfit);
+    hub.compareOutfits=values;saveHub(hub);setup();return;
+  }
+});
+document.addEventListener('pointerdown',()=>audio.unlock(),{once:true});
+document.querySelector('#mainMenu').addEventListener('click',()=>{
+  audio.unlock();audio.play('click');
+  if(game&&stage==='battle'){paused=true;clearTimeout(timer);renderBattle();return;}
+  stage='menu';setup();window.scrollTo(0,0);
+});
+document.querySelector('#help').onclick=()=>{audio.unlock();audio.play('click');document.querySelector('#manual').showModal();};
+document.querySelector('#closeHelp').onclick=()=>{audio.play('click');document.querySelector('#manual').close();};
 document.querySelector('#openShop').addEventListener('click',openRoyalShop);
 setup();
+audio.applySettings(hub.settings);
+const initialLoader=document.createElement('div');initialLoader.className='court-loader';initialLoader.setAttribute('role','status');initialLoader.innerHTML='<div class="court-loader-mark" aria-hidden="true"></div><span>Preparing the royal court</span>';document.body.append(initialLoader);
+setTimeout(()=>{initialLoader.classList.add('is-leaving');initialLoader.addEventListener('animationend',()=>initialLoader.remove(),{once:true});audio.startMusic();},hub.settings.reducedMotion?550:1050);
+document.documentElement.dataset.reducedMotion=hub.settings.reducedMotion?'true':'false';
+document.documentElement.style.setProperty('--screen-enter-duration',`${Math.round(360*100/Math.max(50,Number(hub.settings.animationSpeed)||100))}ms`);
+document.documentElement.style.setProperty('--interaction-duration',`${Math.round(150*100/Math.max(50,Number(hub.settings.animationSpeed)||100))}ms`);
 
 // Always open on the King screen. Resuming is an explicit choice.
 let pendingMatch=null;
@@ -602,16 +789,12 @@ if(pendingMatch){
   const dialog=document.querySelector('#resumeMatch'),g=pendingMatch.game;
   document.querySelector('#resumeDescription').textContent=`Round ${g.round} · You ${g.score[0]} – ${g.score[1]} Enemy. Continue your saved battle?`;
   dialog.addEventListener('cancel',e=>e.preventDefault());
-  document.querySelector('#forfeitMatch').onclick=()=>{clearMatch();pendingMatch=null;dialog.close();};
+  document.querySelector('#forfeitMatch').onclick=()=>{audio.unlock();audio.play('click');clearMatch();pendingMatch=null;dialog.close();setup();};
   document.querySelector('#continueMatch').onclick=()=>{
     if(!pendingMatch)return;
-    game=pendingMatch.game;ensureDraftRules(game);
-    if(Array.isArray(pendingMatch.ui?.picks))picks=pendingMatch.ui.picks.filter(t=>ROSTER.includes(t));
-    mode=['move','attack','skill'].includes(pendingMatch.ui?.mode)?pendingMatch.ui.mode:'move';
-    view=pendingMatch.ui?.view==='2d'?'2d':'3d';
+    audio.unlock();audio.play('click');
     pendingMatch=null;dialog.close();
-    if(preview){preview.dispose();preview=null;}
-    lastBanner='';renderBattle();window.scrollTo(0,0);schedule();
+    continueSavedMatch();
   };
   dialog.showModal();
 }

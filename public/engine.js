@@ -416,22 +416,22 @@ export function act(s,mode,id=null,x=null,y=null) {
   if(u.buff)u.buff--;if(u.break)u.break--;
   finishActivation(s,u);return true;
 }
-export function chooseAI(s) {
+export function chooseAI(s,tactic='balanced') {
   const u=current(s);if(!u)return null;
   const side=u.side, enemies=field(s,1-side).filter(v=>v.type!=='king'||!kingProtected(s,v.side));
   const choices=[];
   const add=(score,mode,id=null,x=null,y=null)=>choices.push({score,mode,id,x,y});
   const value=v=>(v.type==='king'?13:0)+(v.hp<25?8:0);
-  for(const v of targets(s,u,'attack'))add(25+value(v)+Math.min(u.atk-v.def,v.hp)*0.45,'attack',v.id);
+  for(const v of targets(s,u,'attack'))add(25+value(v)+Math.min(u.atk-v.def,v.hp)*0.45+(tactic==='aggressive'?6:0),'attack',v.id);
   const t=u.type==='mirage'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];
   if(queenPiece(u.type)&&!u.cd&&s.energy[side]>=5 && u.stance==='assault' && u.hp<u.maxHp*.4)add(32,'stance');
   for(const v of targets(s,u,'skill')){
     let score=0;
-    if(['ward','shield'].includes(t.effect))score=u.shield<5?14:2;
-    else if(t.effect==='heal')score=Math.min(20,v.maxHp-v.hp)*1.5+(v.poison||v.break?7:0);
+    if(['ward','shield'].includes(t.effect))score=(u.shield<5?14:2)+(tactic==='fortress'?8:0);
+    else if(t.effect==='heal')score=Math.min(20,v.maxHp-v.hp)*1.5+(v.poison||v.break?7:0)+(tactic==='support'?10:0);
     else if(t.effect==='buff')score=king(s,side).buff?3:15;
     else if(t.effect==='optic')score=25+value(v)+field(s,1-side).filter(a=>opticArea(u,v).some(p=>p.x===a.x&&p.y===a.y)).length*8;
-    else score=29+value(v)+(['area','poison','pierce','break'].includes(t.effect)?5:0);
+    else score=29+value(v)+(['area','poison','pierce','break'].includes(t.effect)?5:0)+(tactic==='aggressive'?6:0)+(tactic==='support'&&['poison','area'].includes(t.effect)?3:0);
     add(score,'skill',v.id);
   }
   for(const p of targets(s,u,'move')){
@@ -439,18 +439,18 @@ export function chooseAI(s) {
     const after=Math.min(...enemies.map(v=>distance(p,v)+(v.type==='king'?-1:0)));
     const threat=enemies.filter(v=>distance(v,p)===1).length;
     const canHit=enemies.some(v=>distance(v,p)===1);
-    add(8+(before-after)*4+(canHit?6:0)-threat*(u.type==='king'?3:1),'move',null,p.x,p.y);
+    add(8+(before-after)*4+(canHit?6:0)-threat*(u.type==='king'?3:1)-(tactic==='fortress'?threat*2:0)+(tactic==='aggressive'&&canHit?4:0),'move',null,p.x,p.y);
   }
-  add(u.shield<5?7:1,'guard');
+  add((u.shield<5?7:1)+(tactic==='fortress'?6:0),'guard');
   choices.sort((a,b)=>b.score-a.score);
   return choices[0];
 }
-export function aiStep(s) {
+export function aiStep(s,tactic='balanced') {
   if(s.winner!==null||s.draft||s.turnSide!==1)return false;
   if(!s.current){
     const candidates=available(s,1);let chosen=null,best=-Infinity;
     for(const u of candidates){
-      s.current=u.id;const action=chooseAI(s);s.current=null;
+      s.current=u.id;const action=chooseAI(s,tactic);s.current=null;
       const score=(action?.score??-100)-(u.stun?1000:0);
       if(score>best){best=score;chosen=u;}
     }
@@ -461,5 +461,5 @@ export function aiStep(s) {
     if(!selectUnit(s,chosen.id,1))return false;
     if(!s.current)return true;
   }
-  const a=chooseAI(s);return a ? act(s,a.mode,a.id,a.x,a.y) : act(s,'guard');
+  const a=chooseAI(s,tactic);return a ? act(s,a.mode,a.id,a.x,a.y) : act(s,'guard');
 }

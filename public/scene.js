@@ -157,7 +157,7 @@ export class ArenaScene {
       if(down){
         const dx=e.clientX-down.x,dy=e.clientY-down.y;
         if(Math.abs(dx)+Math.abs(dy)>5)down.moved=true;
-        if(down.moved){this.angle=down.angle-dx*.008;this.elevation=Math.max(.45,Math.min(1.48,down.elevation+dy*.006));this.updateCamera();this.callbacks.hide();}
+        if(down.moved){const sensitivity=this.sensitivity??1;this.angle=down.angle-dx*.008*sensitivity;this.elevation=Math.max(.45,Math.min(1.48,down.elevation+dy*.006*sensitivity));this.updateCamera();this.callbacks.hide();}
       }else{
         const h=hit(e);c.style.cursor=h?'pointer':'grab';this.hoverRing.visible=!!h;
         if(h)this.hoverRing.position.copy(pos(h.x,h.y));
