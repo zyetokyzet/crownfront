@@ -205,7 +205,8 @@ export class ArenaScene {
       if(!item){
         const root=this.model(u);root.userData.unitId=u.id;root.position.copy(dest);this.scene.add(root);
         const badge=this.unitBadge(u);root.add(badge.sprite);
-        item={root,badge,dest,travel:dest.clone(),type:u.type,x:u.x,y:u.y,hp:u.hp};this.units.set(u.id,item);
+        item={root,badge,dest,travel:dest.clone(),type:u.type,x:u.x,y:u.y,hp:u.hp,
+          drop:{start:performance.now()+this.units.size*105,from:dest.y+7}};this.units.set(u.id,item);
       }else{
         const displayType=u.disguiseType||u.type;
         const wantedOutfit=displayType==='king'?(u.disguiseOutfit||u.outfit||'crown-regalia'):'crown-regalia';
@@ -278,6 +279,14 @@ export class ArenaScene {
           const raw=(age-part*flight.step)/flight.step,mix=raw*raw*(3-2*raw);
           root.position.lerpVectors(flight.points[part],flight.points[part+1],mix);
         }
+      }
+      if(item.drop){
+        const age=t-item.drop.start;
+        if(age>=0){
+          const p=Math.min(1,age/780),ease=1-Math.pow(1-p,3);
+          root.position.y=item.drop.from+(item.dest.y-item.drop.from)*ease;
+          if(p>=1){item.drop=null;this.burst(item.dest,root.userData.type==='king'?0xf1cd73:0x9acaf5,45);}
+        }else root.position.y=item.drop.from;
       }
       const moving=item.travel.distanceTo(item.dest)>.025;
       const l=item.lunge?Math.max(0,1-(t-item.lunge)/430):0;

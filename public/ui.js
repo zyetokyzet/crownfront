@@ -121,7 +121,7 @@ function showCombatFeedback(){
   });
 }
 let stage='king', shopReturnStage='king', group='queen', previewType='queen', preview=null, previewLoading=null, arenaPrompt=false, arenaPromptDismissed=false;
-let presentedScreenKey='', arenaPromptClosing=false;
+let presentedScreenKey='', arenaPromptClosing=false,forfeitOpen=false,endRevealActive=false;
 let shopReturnScroll=0;
 function presentScreen(key){
   if(presentedScreenKey===key)return;
@@ -237,6 +237,7 @@ document.addEventListener('keydown',e=>{
   if(document.querySelector('#resumeMatch').open)return;
   if(entranceActive())return;
   if(e.key==='Escape'){
+    if(forfeitOpen){forfeitOpen=false;renderBattle();schedule();e.preventDefault();return;}
     if(document.querySelector('#manual').open){document.querySelector('#manual').close();e.preventDefault();return;}
     if(stage==='shop'){returnFromShop();e.preventDefault();return;}
     if(stage==='squad'){
@@ -365,9 +366,22 @@ function squadOverview(){
 function announceWinner(){
   if(document.querySelector('.winner-reveal'))return;
   const overlay=document.createElement('div');overlay.className='winner-reveal '+(game.winner===0?'victory':'defeat');
-  overlay.setAttribute('role','status');overlay.innerHTML=`<div><span>CROWNFRONT · MATCH COMPLETE</span><h2>${game.winner===0?'Victory':'Defeat'}</h2><p>${game.winner===0?'Your army wins the battle.':'The enemy army wins the battle.'}</p></div>`;
+  overlay.setAttribute('role','status');overlay.innerHTML=`<div><span>CROWNFRONT · MATCH COMPLETE</span><h2>${game.winner===0?'Victory':'Defeat'}</h2><p>${game.winner===0?'Your army wins the battle.':'Your King has fallen. The court awaits your return.'}</p></div>`;
   document.body.append(overlay);
-  setTimeout(()=>overlay.remove(),matchMedia('(prefers-reduced-motion: reduce)').matches?1200:5200);
+  if(game.winner===1){
+    endRevealActive=true;
+    setTimeout(()=>overlay.classList.add('is-leaving'),matchMedia('(prefers-reduced-motion: reduce)').matches?1700:4200);
+    setTimeout(()=>{overlay.remove();endRevealActive=false;clearMatch();clearTimeout(timer);game=null;stage='king';setup();window.scrollTo(0,0);},matchMedia('(prefers-reduced-motion: reduce)').matches?2200:4800);
+  }else setTimeout(()=>overlay.remove(),matchMedia('(prefers-reduced-motion: reduce)').matches?1200:5200);
+}
+function announceForfeit(){
+  if(endRevealActive)return;
+  endRevealActive=true;forfeitOpen=false;clearMatch();clearTimeout(timer);
+  const overlay=document.createElement('div');overlay.className='winner-reveal forfeited';
+  overlay.setAttribute('role','status');overlay.innerHTML='<div><span>CROWNFRONT · BATTLE ENDED</span><h2>Fight forfeited</h2><p>Your banner falls. The court is waiting.</p></div>';
+  document.body.append(overlay);
+  setTimeout(()=>overlay.classList.add('is-leaving'),matchMedia('(prefers-reduced-motion: reduce)').matches?1300:3300);
+  setTimeout(()=>{overlay.remove();endRevealActive=false;game=null;stage='king';setup();window.scrollTo(0,0);},matchMedia('(prefers-reduced-motion: reduce)').matches?1800:3900);
 }
 function renderBattle(){
   if(!game)return;
@@ -417,14 +431,14 @@ function renderBattle(){
       <aside class="right-column"><section class="panel action-panel">${rightContent}</section>
       </aside>
     </div>
-  </section>`;
+  </section>${forfeitOpen?`<div class="forfeit-backdrop"><section class="forfeit-screen" role="dialog" aria-modal="true" aria-labelledby="forfeit-title"><span class="eyebrow">BATTLE PAUSED · ROUND ${game.round}</span><div class="forfeit-sigil" aria-hidden="true">⚔</div><h2 id="forfeit-title">Would you like to forfeit your fight?</h2><p>Your current battle will end and you’ll return to the Royal Chamber.</p><div class="forfeit-actions"><button id="cancelForfeit" class="quiet">Stay in the battle</button><button id="confirmForfeit" class="primary danger-action">Forfeit fight</button></div></section></div>`:''}`;
   presentScreen('battle');
   mountScene();
   showCombatFeedback();
 }
 function schedule(){
   clearTimeout(timer);
-  if(game && game.winner===null && !game.draft && game.turnSide===1){
+  if(!forfeitOpen&&!endRevealActive&&game && game.winner===null && !game.draft && game.turnSide===1){
     timer=setTimeout(()=>{if(document.querySelector('#manual').open){schedule();return;}if(!game)return;aiStep(game);mode='move';renderBattle();schedule();},650);
   }
 }
@@ -559,7 +573,9 @@ app.addEventListener('click',e=>{
     return;
   }
   if(b.id==='newGame'){stage='king';setup();window.scrollTo(0,0);return;}
-  if(b.id==='restart'){if(confirm('End this match and return to preparation?')){clearMatch();stage='king';setup();window.scrollTo(0,0);}return;}
+  if(b.id==='restart'){forfeitOpen=true;clearTimeout(timer);renderBattle();document.querySelector('#cancelForfeit')?.focus();return;}
+  if(b.id==='cancelForfeit'){forfeitOpen=false;renderBattle();schedule();return;}
+  if(b.id==='confirmForfeit'){announceForfeit();return;}
   if(b.dataset.view){view=b.dataset.view;renderBattle();return;}
   if(b.id==='resetCamera'){arena?.resetCamera();return;}
   if(b.dataset.selectUnit){chooseReadyAlly(b.dataset.selectUnit);return;}
