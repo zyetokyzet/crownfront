@@ -494,6 +494,11 @@ app.addEventListener('click',e=>{
     if(group==='pawn'){arenaPrompt=true;setup();return;}
     group=GROUP_ORDER[i+1];previewType=selectedType(group);arenaPrompt=false;setup();window.scrollTo(0,0);return;
   }
+  if(b.id==='confirmSquad'){
+    const complete=picks.length===15&&GROUP_ORDER.every(key=>GROUPS[key][1].filter(t=>picks.includes(t)).length===GROUP_QUOTAS[key]);
+    if(!complete)return;
+    arenaPromptDismissed=false;arenaPrompt=true;setup();return;
+  }
   if(b.dataset.outfit){
     const look=KING_OUTFITS.find(item=>item.id===b.dataset.outfit);if(!look)return;
     if(!ownedOutfits.includes(look.id)){openRoyalShop();return;}

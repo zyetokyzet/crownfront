@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,selectUnit,act,targets} from './public/engine.js';
 import {SHOP_CATALOG} from './public/shop.js';
+import {renderPreparation} from './public/preparation.js';
 
 function scenario(){
   const s=createGame({might:0,vit:0,cmd:0,agi:0},['nightcrawler','mystique'],['bastion']);
@@ -53,4 +54,11 @@ test('Nightcrawler and Mystique are purchasable Knight pieces',()=>{
     assert.ok(entry,`${piece} should be listed in the shop`);
     assert.ok(entry.price>1000,`${piece} should be priced as a premium piece`);
   }
+});
+
+test('complete pawn quota exposes a dedicated confirm button and arena prompt',()=>{
+  const picks=['queen','bastion','siege','light','dark','vanguard','phantom','shield','sapper','squire','runner','medic','guard','striker','herald'];
+  const html=renderPreparation({stage:'squad',picks,ownedPieces:picks,group:'pawn',previewType:'shield',arenaPrompt:true});
+  assert.match(html,/id="confirmSquad"/);
+  assert.match(html,/Would you like to enter the arena\?/);
 });
