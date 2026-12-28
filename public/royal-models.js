@@ -10,15 +10,15 @@ const ROYAL_COLORS={navy:0x142c60,blue:0x244b91,deep:0x101e43,gold:0xe0b45d,ligh
   armor:0xb9c4cb,armorShade:0x707c84};
 
 const QUEENS=new Set(['queen','warqueen','oraclequeen']);
-const HEAVIES=new Set(['bastion','siege','breaker','warden','cyclops']);
+const HEAVIES=new Set(['bastion','siege','breaker','bulwark','solstice']);
 const CASTERS=new Set(['light','dark','oracle','ember']);
-const KNIGHTS=new Set(['vanguard','lancer','phantom','trickster','nightcrawler','mystique']);
+const KNIGHTS=new Set(['vanguard','lancer','phantom','trickster','duskstep','mirage']);
 
 const hairColors={vanguard:0xa84e38,phantom:0x575078,bastion:0x70503a,siege:0x708298,
   light:0xe6c78b,dark:0x82569d,shield:0x855c45,sapper:0xb26c3d,squire:0x795239,
   runner:0x39867e,medic:0xa9c7be,guard:0x514051,striker:0x69764b,herald:0xb67a9e,
-  warqueen:0xc57456,oraclequeen:0x91a9d4,warden:0x8e795b,breaker:0xa95f44,
-  nightcrawler:0x181c26,mystique:0xc92a38,
+  warqueen:0xc57456,oraclequeen:0x91a9d4,bulwark:0x8e795b,breaker:0xa95f44,
+  duskstep:0x181c26,mirage:0xc92a38,
   oracle:0xa4b7aa,ember:0xc27763,lancer:0x8ca6c9,trickster:0x9873b8,archer:0x9c8a5a,alchemist:0x67a896};
 
 const hex=s=>parseInt(s.slice(1),16);
@@ -43,18 +43,18 @@ function palette(type,outfit='crown-regalia'){
     navy:0xf2f5f9,blue:0x2b4b7c,deep:0x141923,gold:0xd9e4ee,lightGold:0xffffff,
     fur:0x202530,furShade:0x12161f,hair:0x66b3e8,hairShade:0x3976ab,
     hairLight:0xb8e6ff,skin:0xf3e4dc,boot:0xf4f7fb,gem:0x4aa8ff};
-  if(type==='nightcrawler')return {...ROYAL_COLORS,
-    navy:0x8f1d27,blue:0xb82935,deep:0x141720,gold:0xd9a84e,lightGold:0xf7d57e,
-    fur:0x23477a,furShade:0x152d52,hair:0x181c26,hairShade:0x0c0e14,hairLight:0x324c78,
-    skin:0x23477a,boot:0x141720,gem:0xf5a623,armor:0xcfd8e0,armorShade:0x768594};
-  if(type==='mystique')return {...ROYAL_COLORS,
-    navy:0xe5ebf0,blue:0xf5f8fb,deep:0x1d222b,gold:0xc9d2da,lightGold:0xffffff,
-    fur:0xf5f8fb,furShade:0xb9c4cf,hair:0xc92a38,hairShade:0x821722,hairLight:0xf05662,
-    skin:0x2488d8,boot:0xf2f6fa,gem:0xf2c938,armor:0xc9d2da,armorShade:0x6d7782};
-  if(type==='cyclops')return {...ROYAL_COLORS,
-    navy:0x1b3b8c,blue:0x2956b8,deep:0x12151e,gold:0xe8bd3b,lightGold:0xffe27a,
-    fur:0xe8bd3b,furShade:0xb88c1e,hair:0x7d3b24,hairShade:0x4a2013,hairLight:0xb55a36,
-    skin:0xe0a584,boot:0xe8bd3b,gem:0xe62929,armor:0xe8bd3b,armorShade:0x9e7616
+  if(type==='duskstep')return {...ROYAL_COLORS,
+    navy:0x3e1d4a,blue:0x5e2d70,deep:0x160c1f,gold:0xe39d42,lightGold:0xffc978,
+    fur:0xe8e0d0,furShade:0xb8ae9c,hair:0x191224,hairShade:0x0d0914,hairLight:0x493566,
+    skin:0x2d2542,boot:0x160c1f,gem:0xffb84d,armor:0xcfd6de,armorShade:0x6e7885};
+  if(type==='mirage')return {...ROYAL_COLORS,
+    navy:0x2a2338,blue:0x423657,deep:0x15111c,gold:0xd8dde3,lightGold:0xffffff,
+    fur:0xeee9de,furShade:0xbfb7a6,hair:0xd96b43,hairShade:0x8f3a1d,hairLight:0xff9c73,
+    skin:0x48968a,boot:0x1b1624,gem:0x9be3c2,armor:0xc9d2da,armorShade:0x6d7782};
+  if(type==='solstice')return {...ROYAL_COLORS,
+    navy:0x1b4d54,blue:0x2b7078,deep:0x102428,gold:0xd97b38,lightGold:0xffab6b,
+    fur:0xf2e6d0,furShade:0xc4b59c,hair:0x2e211a,hairShade:0x1a120e,hairLight:0x5c3e2f,
+    skin:0xd9a082,boot:0x102428,gem:0xffa62b,armor:0xd97b38,armorShade:0x8c471b
   };
   if(type==='bastion')return {...ROYAL_COLORS,
     navy:0x7d161d,blue:0xa82029,deep:0x3b090d,gold:0xb8242e,lightGold:0xe64550,
@@ -66,10 +66,10 @@ function palette(type,outfit='crown-regalia'){
     fur:0xd8dde3,furShade:0x9aa6b2,hair:0x141820,hairShade:0x090b0f,hairLight:0x2d3542,
     skin:0x6e4732,boot:0xd8dde3,gem:0x2b5f7a,armor:0xd8dde3,armorShade:0x7e8c99
   };
-  if(type==='warden')return {...ROYAL_COLORS,
-    navy:0x1e2229,blue:0x2f3540,deep:0x101216,gold:0xc9222e,lightGold:0xf24652,
-    fur:0xc9222e,furShade:0x7d1119,hair:0x1e2229,hairShade:0x101216,hairLight:0x3c434f,
-    skin:0xd8a388,boot:0xc9222e,gem:0xc9222e,armor:0x232730,armorShade:0x111318
+  if(type==='bulwark')return {...ROYAL_COLORS,
+    navy:0x2b3036,blue:0x424a54,deep:0x171a1e,gold:0xc49a3c,lightGold:0xf0ca6e,
+    fur:0x5a4c3e,furShade:0x362d24,hair:0x2b3036,hairShade:0x171a1e,hairLight:0x555e69,
+    skin:0xcfa082,boot:0x1e2226,gem:0xff8f26,armor:0x5a636e,armorShade:0x2d3238
   };
   if(type==='breaker')return {...ROYAL_COLORS,
     navy:0x2b2d2f,blue:0x404447,deep:0x191b1d,gold:0x8c969e,lightGold:0xc2ccd4,
@@ -153,7 +153,7 @@ export function royalModel(b,u){
   const isHeavy=HEAVIES.has(u.type);
   const isCaster=CASTERS.has(u.type);
   const isKnight=KNIGHTS.has(u.type);
-  const juggernaut=u.type==='warden';
+  const juggernaut=u.type==='bulwark';
   const doomArmor=isKing&&outfit==='emerald-marshal';
   const ashenKing=isKing&&outfit==='ashen-sovereign';
   const winterKing=isKing&&outfit==='winter-court';
@@ -504,7 +504,7 @@ export function royalModel(b,u){
 
   // Heavy back silhouettes for Rooks
   const backRig=group(body,0,.98,-.13);
-  if(u.type==='bastion'||u.type==='warden'){
+  if(u.type==='bastion'||u.type==='bulwark'){
     box(backRig,C.deep,0,.04,0,juggernaut?.34:.28,juggernaut?.40:.32,.12,true);
     for(const s of [-1,1]){
       const fin=cone(backRig,C.gold,s*.15,.22,0,.042,.20,5,true);
@@ -597,17 +597,17 @@ export function royalModel(b,u){
     // Replaced by the dark-fantasy face, crown, and sword pass below.
   }else if(winterKing){
     // Winter Court crown and beard are built together in the outfit pass below.
-  }else if(u.type==='cyclops'){
+  }else if(u.type==='solstice'){
     // Glowing ruby optic visor
     cyl(head,C.gold,0,.02,.108,.112,.112,.042,.42,true,8);
-    // A single continuous red visor is assembled in the Cyclops override pass.
+    // A single continuous red visor is assembled in the Solstice override pass.
   }else if(isHeavy){
     // Greathelm / Bastion crenellations
     poly(head,C.deep,0,.02,0,.128,.148,.122,true);
     box(head,C.gold,0,.028,.125,.16,.024,.018,true);
     if(u.type==='bastion'){
       for(let i=-1;i<=1;i++)box(head,C.gold,i*.07,.165,.02,.045,.07,.07,true);
-    }else if(u.type==='warden'){
+    }else if(u.type==='bulwark'){
       tubeLine(head,[[-.09,.09,.122],[.09,-.07,.122]],.014,0xd93248,true);
       tubeLine(head,[[.09,.09,.122],[-.09,-.07,.122]],.014,0xd93248,true);
     }
@@ -754,7 +754,7 @@ export function royalModel(b,u){
   }
 
   // Batch rigid static meshes by material for smooth frame rates.
-  if(u.type==='cyclops'){
+  if(u.type==='solstice'){
     // Classic 90s X-strap, belt pouches, gold gauntlets/boots & ruby visor
     tubeLine(body,[[-.13,1.055,.08],[-.04,1.015,.135],[-.04,.80,.122]],.022,C.gold,true);
     cyl(body,C.gold,-.04,1.01,.142,.042,.042,.02,1,true,10).rotation.x=Math.PI/2;
@@ -801,8 +801,8 @@ export function royalModel(b,u){
     cyl(mace,C.deep,0,.25,0,.022,.022,.78,1,true,6);
     cyl(mace,C.fur,0,.62,0,.095,.105,.18,1,true,8);
   }
-  if(u.type==='warden'){
-    // Juggernaut dome helm, crimson X-strap & thick red-rimmed gauntlets
+  if(u.type==='bulwark'){
+    // Bulwark dome helm, crimson X-strap & thick red-rimmed gauntlets
     const dome=poly(head,C.navy,0,.035,.01,.155,.155,.15,true);
     tubeLine(head,[[-.115,.115,.125],[.115,-.095,.125]],.022,C.gold,true);
     tubeLine(head,[[.115,.115,.125],[-.115,-.095,.125]],.022,C.gold,true);
@@ -828,7 +828,7 @@ export function royalModel(b,u){
     cyl(body,C.armor,0,.785,0,.145,.148,.062,.86,true,8);
     for(const leg of legs)box(leg,C.armor,0,-.36,.045,.095,.16,.065,true);
   }
-  if(u.type==='nightcrawler'){
+  if(u.type==='duskstep'){
     // Crimson high collar over a compact indigo suit; keep the agile knight frame.
     for(const s of [-1,1]){
       const collar=shieldPlate(body,C.navy,s*.15,1.075,.035,.21,.095,.024,false);
@@ -855,7 +855,7 @@ export function royalModel(b,u){
       const edge=box(sword,C.gold,s*.026,.205,.012,.009,.37,.008,true);edge.rotation.z=s*.12;
     }
   }
-  if(u.type==='mystique'){
+  if(u.type==='mirage'){
     // High pale collar, red bobbed locks and a small silver forehead marker.
     cyl(body,C.fur,0,1.115,0,.078,.086,.064,1,false,8);
     poly(head,C.armor,0,.082,.118,.024,.026,.018,true);
@@ -877,13 +877,13 @@ export function royalModel(b,u){
       box(gun,C.gold,0,.005,0,.065,.022,.06,true);
     }
   }
-  // Broader silhouettes for the armored rook variants; Cyclops keeps the agile base proportions.
-  const bulkScale={bastion:[1.12,1.02,1.10],siege:[1.10,1.02,1.12],warden:[1.16,1.02,1.14],breaker:[1.14,1.02,1.14]}[u.type];
+  // Broader silhouettes for the armored rook variants; Solstice keeps the agile base proportions.
+  const bulkScale={bastion:[1.12,1.02,1.10],siege:[1.10,1.02,1.12],bulwark:[1.16,1.02,1.14],breaker:[1.14,1.02,1.14]}[u.type];
   if(bulkScale){
     body.scale.set(bulkScale[0],bulkScale[1],bulkScale[2]);
-    const armWidth={bastion:1.10,siege:1.12,warden:1.05,breaker:1.12}[u.type];
+    const armWidth={bastion:1.10,siege:1.12,bulwark:1.05,breaker:1.12}[u.type];
     for(const arm of arms){arm.scale.x*=armWidth;arm.scale.z*=armWidth;}
-    const legWidth={bastion:1.07,siege:1.08,warden:1.10,breaker:1.10}[u.type];
+    const legWidth={bastion:1.07,siege:1.08,bulwark:1.10,breaker:1.10}[u.type];
     for(const leg of legs){leg.scale.x*=legWidth;leg.scale.z*=legWidth;}
   }
 
@@ -951,7 +951,7 @@ function batchRoyal(b,g,type){
 }
 
 export function idleRoyal(root,t,weight=1){
-  const rates={king:.76,queen:1.08,warqueen:.78,oraclequeen:.90,vanguard:1.35,phantom:.85,bastion:.58,siege:.72,warden:.50,nightcrawler:1.55,mystique:1.12,
+  const rates={king:.76,queen:1.08,warqueen:.78,oraclequeen:.90,vanguard:1.35,phantom:.85,bastion:.58,siege:.72,bulwark:.50,duskstep:1.55,mirage:1.12,
     light:.86,dark:.78,shield:.82,sapper:1.6,squire:1.2,runner:1.95,medic:.92,guard:.66,striker:1.45,herald:1.08,
     breaker:1.2,oracle:.82,ember:1.3,lancer:1.4,trickster:1.15,archer:1.05,alchemist:1.5};
   const p=root.userData.parts,phase=t*.001*(rates[root.userData.type]||1);
@@ -972,7 +972,7 @@ export function idleRoyal(root,t,weight=1){
   p.arms[0].rotation.x=wave*.028*weight;
   p.arms[1].rotation.x=-wave*.028*weight;
 
-  if(root.userData.type==='warden'||root.userData.type==='bastion'){
+  if(root.userData.type==='bulwark'||root.userData.type==='bastion'){
     p.arms[0].rotation.z-=flourish*.12;
   }else if(root.userData.type==='light'||root.userData.type==='oracle'||root.userData.type==='medic'){
     p.arms[1].rotation.x-=flourish*.26;
@@ -981,11 +981,11 @@ export function idleRoyal(root,t,weight=1){
     p.arms[1].rotation.z+=flourish*.09;
   }else if(root.userData.type==='phantom'||root.userData.type==='trickster'){
     p.head.rotation.y-=flourish*.20;
-  }else if(root.userData.type==='nightcrawler'){
+  }else if(root.userData.type==='duskstep'){
     p.body.rotation.x=flourish*.09;
     p.arms[0].rotation.x-=flourish*.16;
     p.arms[1].rotation.x-=flourish*.16;
-  }else if(root.userData.type==='mystique'){
+  }else if(root.userData.type==='mirage'){
     p.head.rotation.y+=flourish*.14;
     p.arms[1].rotation.x-=flourish*.22;
   }

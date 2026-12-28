@@ -17,7 +17,7 @@ export const TYPES = {
   herald: {name:'Herald', hp:39, atk:10, def:2, spd:9, skill:'Rally King', cost:2, cd:2, range:5, effect:'buff', desc:'Empower the King for three activations.'},
   warqueen: {name:'War Queen', hp:84, atk:21, def:3, spd:10, skill:'Royal onslaught', cost:7, cd:4, range:4, effect:'area', desc:'A battle-hardened royal who deals heavy damage in a sweeping strike.'},
   oraclequeen: {name:'Ice Queen', hp:68, atk:16, def:2, spd:13, skill:'Frostbound decree', cost:6, cd:3, range:4, effect:'area', desc:'A poised winter sovereign whose frost burst punishes clustered foes.'},
-  warden: {name:'Juggernaught', hp:112, atk:11, def:8, spd:4, skill:'Unbreakable stance', cost:3, cd:2, range:0, effect:'ward', desc:'A hulking, masked Rook who absorbs punishment and protects the King.'},
+  bulwark: {name:'Bulwark', hp:112, atk:11, def:8, spd:4, skill:'Bastion stance', cost:3, cd:2, range:0, effect:'ward', desc:'A hulking, masked Rook who absorbs punishment and protects the King.'},
   breaker: {name:'Breaker Rook', hp:78, atk:19, def:3, spd:8, skill:'Shatter line', cost:4, cd:3, range:1, effect:'pierce', desc:'A bruiser that punches through an adjacent enemy’s armor.'},
   oracle: {name:'Oracle Bishop', hp:54, atk:11, def:2, spd:11, skill:'Renewing light', cost:3, cd:2, range:4, effect:'heal', desc:'A swift support specialist who heals and cleanses an ally.'},
   ember: {name:'Ember Bishop', hp:52, atk:16, def:1, spd:9, skill:'Cinder curse', cost:4, cd:3, range:4, effect:'poison', desc:'A fire-touched hexer who poisons a nearby enemy.'},
@@ -25,15 +25,15 @@ export const TYPES = {
   trickster: {name:'Trickster Knight', hp:52, atk:18, def:1, spd:16, skill:'Vanishing blow', cost:3, cd:2, range:3, effect:'isolated', desc:'A swift duelist who excels against isolated targets.'},
   archer: {name:'Royal Archer', hp:35, atk:14, def:1, spd:12, skill:'Royal volley', cost:3, cd:2, range:1, effect:'strike', desc:'A nimble pawn who lands a focused strike on an adjacent foe.'},
   alchemist: {name:'Alchemist', hp:42, atk:9, def:2, spd:8, skill:'Bottled hex', cost:3, cd:2, range:4, effect:'poison', desc:'A utility pawn who poisons an enemy from range.'},
-  cyclops: {name:'Cyclops', hp:84, atk:16, def:5, spd:8, skill:'Optic barrage', cost:5, cd:3, range:5, effect:'optic', desc:'A disciplined Rook who fires a focused optic beam or targets a 3-wide, 5-tall area with Optic Barrage.'},
-  nightcrawler:{name:'Nightcrawler',hp:62,atk:15,def:2,spd:16,skill:'Bamf flurry',cost:5,cd:4,range:99,effect:'teleport',desc:'Teleport in front of every deployed enemy, strike each one in sequence, then return to the starting square.'},
-  mystique:{name:'Mystique',hp:70,atk:14,def:2,spd:12,skill:'Perfect imitation',cost:4,cd:3,range:99,effect:'copy',desc:'Copy a deployed piece’s appearance and unique skill. The disguise breaks when Mystique reaches 25% health.'}
+  solstice: {name:'Solstice', hp:84, atk:16, def:5, spd:8, skill:'Sunflare barrage', cost:5, cd:3, range:5, effect:'optic', desc:'A disciplined Rook who fires a focused prism beam or targets a 3-wide, 5-tall area with Sunflare Barrage.'},
+  duskstep:{name:'Duskstep',hp:62,atk:15,def:2,spd:16,skill:'Veilstride',cost:5,cd:4,range:99,effect:'teleport',desc:'Blink in front of every deployed enemy, strike each one in sequence, then return to the starting square.'},
+  mirage:{name:'Mirage',hp:70,atk:14,def:2,spd:12,skill:'Living guise',cost:4,cd:3,range:99,effect:'copy',desc:'Copy a deployed piece’s appearance and unique skill. The disguise breaks when Mirage reaches 25% health.'}
 };
 export const ROSTER_GROUPS={
   queen:['queen','warqueen','oraclequeen'],
-  rook:['bastion','siege','warden','breaker','cyclops'],
+  rook:['bastion','siege','bulwark','breaker','solstice'],
   bishop:['light','dark','oracle','ember'],
-  knight:['vanguard','phantom','lancer','trickster','nightcrawler','mystique'],
+  knight:['vanguard','phantom','lancer','trickster','duskstep','mirage'],
   pawn:['shield','sapper','squire','runner','medic','guard','striker','herald','archer','alchemist']
 };
 export const ROSTER=Object.values(ROSTER_GROUPS).flat();
@@ -313,9 +313,9 @@ export function targets(s,u,mode) {
   }
   if(mode==='attack')return field(s,1-u.side).filter(v=>distance(u,v)===1 && (v.type!=='king'||!kingProtected(s,v.side)));
   if(mode==='skill'){
-    const t=u.type==='mystique'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];if(u.cd||s.energy[u.side]<t.cost)return [];
-    if(u.type==='mystique'&&!u.disguiseType&&u.hp<u.maxHp*.25)return [];
-    if(t.effect==='copy')return s.units.filter(v=>v.hp>0&&v.x!==null&&v.id!==u.id&&(v.type!=='mystique'||v.disguiseType));
+    const t=u.type==='mirage'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];if(u.cd||s.energy[u.side]<t.cost)return [];
+    if(u.type==='mirage'&&!u.disguiseType&&u.hp<u.maxHp*.25)return [];
+    if(t.effect==='copy')return s.units.filter(v=>v.hp>0&&v.x!==null&&v.id!==u.id&&(v.type!=='mirage'||v.disguiseType));
     if(t.effect==='teleport')return field(s,1-u.side).filter(v=>v.type!=='king'||!kingProtected(s,v.side));
     if(t.effect==='optic')return field(s,1-u.side).filter(v=>
       distance(u,v)<=t.range && (v.type!=='king'||!kingProtected(s,v.side)));
@@ -342,9 +342,9 @@ function damage(s,u,v,raw,opts={}) {
   if(absorbed)combatFx(s,v,'shield','Shield −'+absorbed);
   if(amount)combatFx(s,v,'damage','−'+amount+' HP');
   v.hp=Math.max(0,v.hp-amount);log(s,u.name+' → '+v.name+' · '+amount+' damage'+(absorbed?' ('+absorbed+' shielded)':'' )+'.','damage');
-  if(v.type==='mystique'&&v.disguiseType&&v.hp<=v.maxHp*.25){
+  if(v.type==='mirage'&&v.disguiseType&&v.hp<=v.maxHp*.25){
     v.disguiseType=null;v.disguiseOutfit=null;v.disguiseSide=null;v.disguiseName=null;
-    combatFx(s,v,'disguise-drop','Disguise broken');log(s,'Mystique’s disguise shatters at 25% health.','status');
+    combatFx(s,v,'disguise-drop','Disguise broken');log(s,'Mirage’s disguise shatters at 25% health.','status');
   }
   if(!v.hp){fall(s,v);if(pawn(u.type) && u.hp>0 && !u.promoted){u.xp++;if(u.xp>=1){u.promoted=true;u.atk+=5;u.def+=2;u.maxHp+=15;u.hp+=15;u.spd+=1;log(s,u.name+' promoted to Veteran!','status');}}}
   return v;
@@ -355,12 +355,12 @@ export function act(s,mode,id=null,x=null,y=null) {
   if(['move','attack','skill'].includes(mode) && !targets(s,u,mode).some(a=>mode==='move'?a.x===x&&a.y===y:a.id===id))return false;
   if(mode==='move'){u.x=x;u.y=y;log(s,u.name+' moves to '+String.fromCharCode(65+x)+(8-y)+'.');}
   else if(mode==='attack'){
-    if(u.type==='cyclops')opticFx(s,u,v);
+    if(u.type==='solstice')opticFx(s,u,v);
     damage(s,u,v,u.atk+(u.buff?5:0));
   }
   else if(mode==='guard'){u.shield=Math.max(u.shield,8+Math.floor(u.def/2));combatFx(s,u,'shield','Guard · Shield');if(rookPiece(u.type))u.ward=1;log(s,u.name+' guards'+(u.ward?' with a castling ward':'')+'.','status');}
   else if(mode==='skill'){
-    const t=u.type==='mystique'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];s.energy[u.side]-=t.cost;u.cd=t.cd+1;combatFx(s,v||u,t.effect==='heal'?'heal':t.effect==='poison'?'poison':['ward','shield'].includes(t.effect)?'shield':t.effect==='copy'?'disguise':'skill',t.effect==='heal'?'Heal · '+t.skill:t.effect==='poison'?'Poison · '+t.skill:t.skill);
+    const t=u.type==='mirage'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];s.energy[u.side]-=t.cost;u.cd=t.cd+1;combatFx(s,v||u,t.effect==='heal'?'heal':t.effect==='poison'?'poison':['ward','shield'].includes(t.effect)?'shield':t.effect==='copy'?'disguise':'skill',t.effect==='heal'?'Heal · '+t.skill:t.effect==='poison'?'Poison · '+t.skill:t.skill);
     log(s,u.name+' uses '+t.skill+'.','status');
     switch(t.effect){
       case 'optic':{
@@ -379,18 +379,18 @@ export function act(s,mode,id=null,x=null,y=null) {
           if(s.fx.length>24)s.fx.shift();
           damage(s,u,target,u.atk+5+(u.buff?5:0),{bypass:true});
         });
-        log(s,'Nightcrawler returns to his starting square.','status');
+        log(s,'Duskstep returns to his starting square.','status');
         break;
       }
       case 'copy':{
         const copied=v?.disguiseType||v?.type;
-        if(!v||!copied||copied==='mystique')return false;
+        if(!v||!copied||copied==='mirage')return false;
         u.disguiseType=copied;u.disguiseOutfit=v.type==='king'?(v.outfit||'crown-regalia'):null;
         u.disguiseSide=v.side;u.disguiseName=TYPES[copied].name;
         // The copy itself is the preparation action; the imitated skill is ready next activation.
         u.cd=0;
         combatFx(s,u,'disguise','Copied · '+TYPES[copied].name);
-        log(s,'Mystique copies '+TYPES[copied].name+' and gains its unique skill.','status');
+        log(s,'Mirage copies '+TYPES[copied].name+' and gains its unique skill.','status');
         break;
       }
     case 'ward':u.ward=1;king(s,u.side).shield+=10;break;
@@ -423,7 +423,7 @@ export function chooseAI(s) {
   const add=(score,mode,id=null,x=null,y=null)=>choices.push({score,mode,id,x,y});
   const value=v=>(v.type==='king'?13:0)+(v.hp<25?8:0);
   for(const v of targets(s,u,'attack'))add(25+value(v)+Math.min(u.atk-v.def,v.hp)*0.45,'attack',v.id);
-  const t=u.type==='mystique'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];
+  const t=u.type==='mirage'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];
   if(queenPiece(u.type)&&!u.cd&&s.energy[side]>=5 && u.stance==='assault' && u.hp<u.maxHp*.4)add(32,'stance');
   for(const v of targets(s,u,'skill')){
     let score=0;

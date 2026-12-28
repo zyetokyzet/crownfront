@@ -4,10 +4,10 @@ import {KING_OUTFITS} from './outfits.js';
 export const STARTER_PIECES=['queen','bastion','siege','light','dark','vanguard','phantom','shield','sapper','squire','runner','medic','guard','striker','herald'];
 export const TEMP_GEM_GRANT=1000;
 export const SHOP_CATALOG=[
-  {id:'piece:cyclops',type:'piece',piece:'cyclops',name:TYPES.cyclops.name,price:1100,description:TYPES.cyclops.desc},
-  {id:'piece:nightcrawler',type:'piece',piece:'nightcrawler',name:TYPES.nightcrawler.name,price:1450,description:TYPES.nightcrawler.desc},
-  {id:'piece:mystique',type:'piece',piece:'mystique',name:TYPES.mystique.name,price:1380,description:TYPES.mystique.desc},
-  ...['warqueen','oraclequeen','warden','breaker','lancer','trickster','oracle','ember','archer','alchemist'].map((id,i)=>({id:'piece:'+id,type:'piece',piece:id,name:TYPES[id].name,price:[420,460,380,340,320,350,300,300,240,260][i],description:TYPES[id].desc})),
+  {id:'piece:solstice',type:'piece',piece:'solstice',name:TYPES.solstice.name,price:1100,description:TYPES.solstice.desc},
+  {id:'piece:duskstep',type:'piece',piece:'duskstep',name:TYPES.duskstep.name,price:1450,description:TYPES.duskstep.desc},
+  {id:'piece:mirage',type:'piece',piece:'mirage',name:TYPES.mirage.name,price:1380,description:TYPES.mirage.desc},
+  ...['warqueen','oraclequeen','bulwark','breaker','lancer','trickster','oracle','ember','archer','alchemist'].map((id,i)=>({id:'piece:'+id,type:'piece',piece:id,name:TYPES[id].name,price:[420,460,380,340,320,350,300,300,240,260][i],description:TYPES[id].desc})),
   ...KING_OUTFITS.filter(v=>v.id!=='crown-regalia').map((v,i)=>({id:'outfit:'+v.id,type:'outfit',outfit:v.id,name:v.name,price:[520,480,440,460][i],description:v.description}))
 ];
 

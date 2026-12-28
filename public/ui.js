@@ -344,7 +344,7 @@ function draftPanel(){
 function battleDock(u,human,canSkill){
   if(game.draft)return `<div class="battle-dock draft-dock"><span>${game.draft.selected.length} / ${game.draft.required??1} selected · Enemy concealed</span><button class="primary" data-confirm-draft ${game.draft.selected.length===(game.draft.required??1)?'':'disabled'}>Deploy squad</button></div>`;
   if(!human||!u||game.winner!==null)return '';
-  const t=u.type==='mystique'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];
+  const t=u.type==='mirage'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];
   return `<div class="battle-dock" role="toolbar" aria-label="Battle actions">
     ${[['move','Move','1'],['attack','Attack','2'],['skill',t.skill,'3']].map(([m,label,key])=>`<button data-mode="${m}" class="${mode===m?'chosen':''}" aria-pressed="${mode===m}" ${m==='skill'&&!canSkill?'disabled':''}>${label} <kbd>${key}</kbd></button>`).join('')}
     <button data-do="guard">Guard <kbd>4</kbd></button>
@@ -390,7 +390,7 @@ function renderBattle(){
   hideTip();
   const u=current(game), human=game.turnSide===0&&game.winner===null;
   const latestFx=game.fx?.at(-1);
-  const t=u?(u.type==='mystique'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type]):null;
+  const t=u?(u.type==='mirage'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type]):null;
   const canSkill=human && !!u && !u.cd && game.energy[0]>=t.cost && targets(game,u,'skill').length>0;
   const bannerKey=game.winner!==null?'end':game.draft?'draft-'+game.draft.round+':'+(game.draft.finale?'finale':'normal'):game.round+':'+(game.turn??game.turnSide)+':'+game.turnSide;
   if(game.winner!==null&&lastBanner!=='end')announceWinner();
@@ -401,7 +401,7 @@ function renderBattle(){
     game.draft?draftPanel():!human?'<span class="eyebrow">ENEMY TURN</span><p class="hint thinking">Opponent is choosing a piece and action…</p>':!u?`<span class="eyebrow">YOUR TURN · FREE SELECTION</span><h2>Select a piece</h2><p class="hint">Choose any ready allied piece on the board or in the allied field list. It can act once this cycle.</p><span class="pill">${available(game,0).length} ready to activate</span>`:
     `<span class="eyebrow">YOUR ACTIVATION</span><div class="acting-unit ally" tabindex="0" ${unitAttrs(u.type)}><span class="mini-icon">${icon(visualType(u))}</span><div><h2>${displayName(u)}</h2><small>SPD ${u.spd} · ${u.hp} HP</small></div></div>
       <p class="hint">Use the action bar on the board. ${t.skill} · ${u.cd?'Cooldown '+u.cd:t.cost+' energy'}.</p>
-      <p class="hint">${mode==='skill'?esc(t.desc)+(t.effect==='optic'?' Select an enemy to center the barrage.':t.effect==='teleport'?' Select an enemy; Nightcrawler strikes every deployed enemy in sequence and returns.':t.effect==='copy'?' Select any deployed piece to copy its look and unique skill. The disguise breaks at 25% HP.':''):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Click any ready ally on the board to switch pieces.</p>
+      <p class="hint">${mode==='skill'?esc(t.desc)+(t.effect==='optic'?' Select an enemy to center the barrage.':t.effect==='teleport'?' Select an enemy; Duskstep strikes every deployed enemy in sequence and returns.':t.effect==='copy'?' Select any deployed piece to copy its look and unique skill. The disguise breaks at 25% HP.':''):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Click any ready ally on the board to switch pieces.</p>
       ${mode==='skill'?targets(game,u,'skill').filter(v=>v.side===0).map(v=>`<button class="quiet" data-skill-target="${v.id}">Use skill on ${esc(v.name)}</button>`).join(''):''}`;
   app.innerHTML=`<section class="battle">
     <div class="battle-heading"><div><span class="eyebrow">${game.finale?'KING FINALE':'TACTICAL ARENA'} · TURN ${game.turn??1}</span><h1>Round ${game.round}</h1></div><div class="battle-meta"><span class="pill">You ${game.score[0]} · ${game.score[1]} Enemy</span><button id="restart" class="quiet">End match</button></div></div>
