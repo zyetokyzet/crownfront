@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,selectUnit,act,targets} from './public/engine.js';
-import {SHOP_CATALOG} from './public/shop.js';
+import {SHOP_CATALOG,renderShop} from './public/shop.js';
 import {renderPreparation} from './public/preparation.js';
 
 function scenario(){
@@ -61,4 +61,10 @@ test('complete pawn quota exposes a dedicated confirm button and arena prompt',(
   const html=renderPreparation({stage:'squad',picks,ownedPieces:picks,group:'pawn',previewType:'shield',arenaPrompt:true});
   assert.match(html,/id="confirmSquad"/);
   assert.match(html,/Would you like to enter the arena\?/);
+});
+
+test('shop exposes its top close control',()=>{
+  const html=renderShop({gems:0,ownedPieces:[],ownedOutfits:['crown-regalia'],equipped:'crown-regalia'});
+  assert.match(html,/class="shop-close"[^>]*aria-label="Close shop"/);
+  assert.doesNotMatch(html,/class="shop-footer"[^]*id="closeShop"/);
 });

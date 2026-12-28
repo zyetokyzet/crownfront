@@ -376,7 +376,7 @@ function announceWinner(){
 }
 function announceForfeit(){
   if(endRevealActive)return;
-  endRevealActive=true;forfeitOpen=false;clearMatch();clearTimeout(timer);
+  endRevealActive=true;forfeitOpen=false;app.querySelector('.forfeit-backdrop')?.remove();clearMatch();clearTimeout(timer);
   const overlay=document.createElement('div');overlay.className='winner-reveal forfeited';
   overlay.setAttribute('role','status');overlay.innerHTML='<div><span>CROWNFRONT · BATTLE ENDED</span><h2>Fight forfeited</h2><p>Your banner falls. The court is waiting.</p></div>';
   document.body.append(overlay);
