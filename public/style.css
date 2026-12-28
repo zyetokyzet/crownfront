@@ -189,6 +189,7 @@ button[hidden] { display:none!important; }
 .board-wrap[data-time-of-day='night'] { background: radial-gradient(ellipse at 50% 0%,#334d76 0%,#202c47 38%,#111821 80%); }
 .three-board[data-time-of-day='day'] { background: linear-gradient(#8bb8db,#789a75 70%,#536b3e); }
 .preparation > .panel,.battle-grid > *, .squad-overview-lane,.activation-piece,.unit-row,.shop-inventory { animation:component-arrive .38s cubic-bezier(.2,.7,.25,1) both; }
+.battle .battle-grid > *, .battle .squad-overview-lane,.battle .activation-piece,.battle .unit-row { animation:none; }
 .class-members .roster-card { animation:component-arrive .34s cubic-bezier(.2,.7,.25,1) both; }.class-members .roster-card:nth-child(2n) { animation-delay:35ms; }.class-members .roster-card:nth-child(3n) { animation-delay:70ms; }
 button:not(:disabled) { transition:transform .16s ease,filter .18s ease,box-shadow .2s ease,border-color .18s ease,background-color .18s ease; }.primary:not(:disabled):hover,.quiet:not(:disabled):hover { filter:brightness(1.12); transform:translateY(-1px); }.primary:not(:disabled):active,.quiet:not(:disabled):active { transform:translateY(1px) scale(.985); filter:brightness(.96); }
 .forfeit-backdrop.is-leaving { animation:result-leave .32s ease-in both; }

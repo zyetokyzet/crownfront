@@ -564,7 +564,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.group)return;
   if(b.dataset.inspect){previewType=b.dataset.inspect;setup();return;}
   if(b.dataset.remove){picks=picks.filter(t=>t!==b.dataset.remove);save('crownfront.roster.v1',picks);setup();return;}
-  if(b.dataset.draft){if(game?.draft?.side===0&&toggleDraft(game,b.dataset.draft)){renderBattle();pulseSelection('data-draft',b.dataset.draft);}return;}
+  if(b.dataset.draft){if(game?.draft?.side===0&&toggleDraft(game,b.dataset.draft))renderBattle();return;}
   if(b.hasAttribute('data-confirm-draft')){if(confirmDraft(game)){mode='move';renderBattle();schedule();}return;}
   if(b.dataset.pick){const t=b.dataset.pick;if(picks.includes(t))picks=picks.filter(v=>v!==t);else if(picks.length<3)picks.push(t);setup();return;}
   if(b.id==='start'){
@@ -581,7 +581,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.selectUnit){chooseReadyAlly(b.dataset.selectUnit);return;}
   if(b.dataset.skillTarget){if(mode==='skill')perform('skill',b.dataset.skillTarget);return;}
   if(!game||game.turnSide!==0)return;
-  if(b.dataset.mode){mode=b.dataset.mode;swapPick=null;swapOut=null;renderBattle();pulseSelection('data-mode',mode);return;}
+  if(b.dataset.mode){mode=b.dataset.mode;swapPick=null;swapOut=null;renderBattle();return;}
   if(b.dataset.do){perform(b.dataset.do);return;}
   if(b.dataset.in){swapPick=b.dataset.in;renderBattle();return;}
   if(b.dataset.out){swapOut=b.dataset.out;renderBattle();return;}
