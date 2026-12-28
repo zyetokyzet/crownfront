@@ -51,10 +51,10 @@ export class CharacterPreview {
       this.model=this.builder.model({type,side:0,appearance,outfit});
       for(const child of [...this.model.children])if(child.isMesh)this.model.remove(child);
       this.model.rotation.y=0;this.model.position.y=type==='king'||type==='queen'?-.12:-.10;this.turntable.add(this.model);
-    }else if(this.model)applyRoyalAppearance(this.model,appearance);
+    }else if(this.model&&type!=='king')applyRoyalAppearance(this.model,appearance);
     if(!this.frame)this.frame=requestAnimationFrame(t=>this.animate(t));
   }
-  setAppearance(appearance){if(this.model)applyRoyalAppearance(this.model,appearance);}
+  setAppearance(appearance){if(this.model&&this.type!=='king')applyRoyalAppearance(this.model,appearance);}
   setOutfit(outfit,appearance){
     if(!this.host||this.type!=='king')return;
     this.key='';

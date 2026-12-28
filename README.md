@@ -18,7 +18,7 @@ On Windows, you can also double-click **Start Crownfront.cmd** and open the addr
 
 ## Playing
 
-Preparation opens in the Royal Chamber. Drag horizontally and vertically to orbit the King, or use the Front, Right, Back, Left, Top, and Bottom buttons. Views ease smoothly between angles. Customize Skin, Color 1, Color 2, and Color 3 using the color pickers or hex fields. The King and Queen share the palette. Colors and stat allocations are saved locally. Choose **Choose squad** to browse Queen, Rook, Bishop, Knight, and Pawn sections.
+Preparation opens in the Royal Chamber. Drag horizontally and vertically to orbit the King, or use the Front, Right, Back, Left, Top, and Bottom buttons. Views ease smoothly between angles. Choose among the King's fixed regalia designs; each outfit has its own palette and signature details. Stat allocations are saved locally. Choose **Choose squad** to browse Queen, Rook, Bishop, Knight, and Pawn sections.
 
 All characters use articulated 3D geometry. The King and Queen draw on the supplied royal references. The companions share their sculpted proportions and detailing, with role-specific armor, hoods, clothing, equipment, and idle movements.
 

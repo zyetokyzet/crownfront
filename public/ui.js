@@ -1,6 +1,6 @@
 import {TYPES,ROSTER,createGame,field,bench,king,current,available,selectUnit,targets,at,act,aiStep,chooseDraft,toggleDraft,confirmDraft,eligible,rosterStatus,losses,kingProtected,ensureDraftRules} from './engine.js';
 import {renderPreparation,GROUPS,GROUP_ORDER,GROUP_QUOTAS} from './preparation.js';
-import {DEFAULT_APPEARANCE,ENEMY_APPEARANCE,COLOR_FIELDS,normalizeAppearance,validHex} from './appearance.js';
+import {DEFAULT_APPEARANCE,ENEMY_APPEARANCE} from './appearance.js';
 import {KING_OUTFITS} from './outfits.js';
 import {SHOP_CATALOG,STARTER_PIECES,TEMP_GEM_GRANT,renderShop} from './shop.js';
 import {entranceActive,playEntrance} from './entrance.js';
@@ -15,8 +15,10 @@ const shapes={
   pawn:'<circle cx="32" cy="20" r="9"/><path d="M26 29h12l-2 6 7 14H21l7-14z"/>'
 };
 function isQueen(t){return GROUPS.queen[1].includes(t);}
-function sharesKingPalette(t){return t==='king'||t==='queen';}
+function sharesKingPalette(t){return t==='king';}
 function icon(t){return '<img class="piece-render" src="./piece-icons/'+t+'.png" alt="">';}
+function visualType(u){return u.disguiseType||u.type;}
+function displayName(u){return u.disguiseType?`${u.name} · ${u.disguiseName||TYPES[u.disguiseType]?.name||u.disguiseType}`:u.name;}
 document.querySelector('#crest').innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><g>'+shapes.king+'<path d="M19 48h26l4 7H15z"/></g></svg>';
 const zero=()=>({might:0,vit:0,cmd:0,agi:0});
 function loadSaved(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
@@ -30,8 +32,8 @@ function saveMatch(){
 const stats=zero(),storedStats=loadSaved('crownfront.kingStats.v1');
 for(const key of Object.keys(stats))if(Number.isInteger(storedStats?.[key])&&storedStats[key]>=0&&storedStats[key]<=8)stats[key]=storedStats[key];
 if(Object.values(stats).reduce((a,b)=>a+b,0)>16)Object.assign(stats,zero());
-let appearance=normalizeAppearance(loadSaved('crownfront.royalPalette.v2'));
 let kingOutfit=KING_OUTFITS.some(item=>item.id===loadSaved('crownfront.kingOutfit.v1'))?loadSaved('crownfront.kingOutfit.v1'):'crown-regalia';
+let appearance={...(KING_OUTFITS.find(item=>item.id===kingOutfit)?.colors||DEFAULT_APPEARANCE)};
 let ownedPieces=loadSaved('crownfront.ownedPieces.v1');
 if(!Array.isArray(ownedPieces)){ownedPieces=[...STARTER_PIECES];save('crownfront.ownedPieces.v1',ownedPieces);}
 ownedPieces=ROSTER.filter(t=>ownedPieces.includes(t));
@@ -78,9 +80,28 @@ function showCombatFeedback(){
   requestAnimationFrame(()=>{
     if(game!==snapshot)return;
     const host=document.querySelector('#sceneHost');
+    const teleportEvents=events.filter(e=>e.kind==='teleport').sort((a,b)=>(a.step||0)-(b.step||0));
+    if(teleportEvents.length&&view==='3d'&&arena&&host?.contains(arena.canvas))
+      arena.teleportSequence(teleportEvents[0].sourceId,teleportEvents.map(e=>({x:e.x,y:e.y})));
     const offsets=new Map();
     for(const e of events){
       if(e.kind==='optic'||e.kind==='optic-wide'){showOpticBeam(e);continue;}
+      if(e.kind==='teleport'){
+        const showStep=()=>{
+          if(game!==snapshot)return;
+          const point=view==='3d'&&arena&&host?.contains(arena.canvas)?arena.projectSquare(e.x,e.y):(()=>{
+            const cell=document.querySelector(`.square[data-x="${e.x}"][data-y="${e.y}"]`),r=cell?.getBoundingClientRect();
+            return r?{x:r.left+r.width/2,y:r.top+r.height/3}:null;
+          })();
+          if(!point)return;
+          if(view==='3d'&&arena&&host?.contains(arena.canvas))arena.feedbackSquare(e.x,e.y,'disguise');
+          const el=document.createElement('div');el.className='combat-fx fx-teleport';
+          el.style.left=point.x+'px';el.style.top=point.y+'px';el.setAttribute('aria-hidden','true');
+          const label=document.createElement('span');label.textContent=e.label;el.append(label);document.body.append(el);
+          setTimeout(()=>el.remove(),850);
+        };
+        setTimeout(showStep,(e.step||0)*230);continue;
+      }
       let p;
       if(view==='3d'&&arena&&host?.contains(arena.canvas)){
         p=arena.projectSquare(e.x,e.y);arena.feedbackSquare(e.x,e.y,e.kind);
@@ -268,7 +289,7 @@ function start(){
   if(preview){preview.dispose();preview=null;}
   game=createGame(stats,picks);
   for(const unit of game.units)if(sharesKingPalette(unit.type))
-    unit.appearance={...(unit.side?ENEMY_APPEARANCE:appearance)};
+    unit.appearance={...(unit.side?ENEMY_APPEARANCE:unit.type==='king'?appearance:DEFAULT_APPEARANCE)};
   for(const unit of game.units)if(unit.type==='king'&&unit.side===0)unit.outfit=kingOutfit;
   mode='move';swapPick=null;swapOut=null;lastBanner='';hideTip();renderBattle();window.scrollTo(0,0);schedule();
 }
@@ -278,7 +299,7 @@ function status(u){
 function hpbar(u){return `<span class="hp-track"><i style="width:${Math.max(0,u.hp/u.maxHp*100)}%"></i></span>`;}
 function unitRow(u,side){
   const ready=side===0&&game.turnSide===0&&available(game,0).some(v=>v.id===u.id),selected=game.current===u.id;
-  return `<button class="unit-row ${side?'enemy':'ally'} ${selected?'acting':''} ${ready?'ready-to-act':''}" data-select-unit="${u.id}" ${ready||selected?'':'disabled'} ${unitAttrs(u.type)}><span class="mini-icon">${icon(u.type)}</span><div class="unit-info"><strong>${u.name}${u.promoted?' ★':''}</strong>${hpbar(u)}<small>${u.hp} / ${u.maxHp} HP${status(u).length?' · '+status(u).join(', '):''}</small></div></button>`;
+  return `<button class="unit-row ${side?'enemy':'ally'} ${selected?'acting':''} ${ready?'ready-to-act':''}" data-select-unit="${u.id}" ${ready||selected?'':'disabled'} ${unitAttrs(u.type)}><span class="mini-icon">${icon(visualType(u))}</span><div class="unit-info"><strong>${displayName(u)}${u.promoted?' ★':''}</strong>${hpbar(u)}<small>${u.hp} / ${u.maxHp} HP${status(u).length?' · '+status(u).join(', '):''}</small></div></button>`;
 }
 function board(){
   const u=current(game), human=game.turnSide===0 && game.winner===null;
@@ -290,7 +311,7 @@ function board(){
     const ready=!!v&&v.side===0&&human&&available(game,0).some(a=>a.id===v.id),acted=!!v&&v.side===0&&game.activated[0].has(v.id);
     cells+=`<button class="square ${(x+y)%2?'dark':'light'} ${hit?'legal '+mode:''} ${v?.id===game.current?'active':''} ${ready?'available-unit':''} ${acted?'acted-unit':''}" data-x="${x}" data-y="${y}" ${v?unitAttrs(v.type):''} aria-label="${name}${v?' '+v.name+' '+v.hp+' HP':''}${ready?' ready to activate':''}${acted?' already acted':''}${hit?' available':''}">
       ${x===0?'<span class="rank">'+(8-y)+'</span>':''}${y===7?'<span class="file">'+String.fromCharCode(65+x)+'</span>':''}
-      ${v?`<span class="token ${v.side?'red':'blue'}">${icon(v.type)}<span class="token-hp"><i style="width:${v.hp/v.maxHp*100}%"></i></span></span>`:hit?'<span class="move-dot"></span>':''}
+      ${v?`<span class="token ${v.side?'red':'blue'}">${icon(visualType(v))}<span class="token-hp"><i style="width:${v.hp/v.maxHp*100}%"></i></span></span>`:hit?'<span class="move-dot"></span>':''}
     </button>`;
   }
   return `<div class="board" aria-label="Tactical battlefield">${cells}</div>`;
@@ -302,7 +323,7 @@ function activationTrack(){
       const chosen=game.current===v.id,acted=game.activated[side].has(v.id),ready=!acted&&!chosen;
       const select=side===0&&game.turnSide===0&&ready?`data-select-unit="${v.id}"`:'';
       const label=chosen?'SELECTED':acted?'ACTED':v.stun?'STUNNED · READY':'READY';
-      return `<button class="activation-piece ${chosen?'selected':acted?'acted':'ready'}" ${select} ${select?'':'disabled'} title="${v.name}: ${label}" ${unitAttrs(v.type)}>${icon(v.type)}<span>${v.name}</span><b>${label}</b></button>`;
+      return `<button class="activation-piece ${chosen?'selected':acted?'acted':'ready'}" ${select} ${select?'':'disabled'} title="${displayName(v)}: ${label}" ${unitAttrs(v.type)}>${icon(visualType(v))}<span>${displayName(v)}</span><b>${label}</b></button>`;
     }).join('')||'<span class="muted">No pieces on the board</span>'}</div></div>`).join('')}</div></section>`;
 }
 function draftPanel(){
@@ -322,7 +343,7 @@ function draftPanel(){
 function battleDock(u,human,canSkill){
   if(game.draft)return `<div class="battle-dock draft-dock"><span>${game.draft.selected.length} / ${game.draft.required??1} selected · Enemy concealed</span><button class="primary" data-confirm-draft ${game.draft.selected.length===(game.draft.required??1)?'':'disabled'}>Deploy squad</button></div>`;
   if(!human||!u||game.winner!==null)return '';
-  const t=TYPES[u.type];
+  const t=u.type==='mystique'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];
   return `<div class="battle-dock" role="toolbar" aria-label="Battle actions">
     ${[['move','Move','1'],['attack','Attack','2'],['skill',t.skill,'3']].map(([m,label,key])=>`<button data-mode="${m}" class="${mode===m?'chosen':''}" aria-pressed="${mode===m}" ${m==='skill'&&!canSkill?'disabled':''}>${label} <kbd>${key}</kbd></button>`).join('')}
     <button data-do="guard">Guard <kbd>4</kbd></button>
@@ -355,7 +376,7 @@ function renderBattle(){
   hideTip();
   const u=current(game), human=game.turnSide===0&&game.winner===null;
   const latestFx=game.fx?.at(-1);
-  const t=u?TYPES[u.type]:null;
+  const t=u?(u.type==='mystique'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type]):null;
   const canSkill=human && !!u && !u.cd && game.energy[0]>=t.cost && targets(game,u,'skill').length>0;
   const bannerKey=game.winner!==null?'end':game.draft?'draft-'+game.draft.round+':'+(game.draft.finale?'finale':'normal'):game.round+':'+(game.turn??game.turnSide)+':'+game.turnSide;
   if(game.winner!==null&&lastBanner!=='end')announceWinner();
@@ -364,9 +385,9 @@ function renderBattle(){
   lastBanner=bannerKey;
   const rightContent=game.winner!==null?`<div class="eyebrow">MATCH COMPLETE</div><h2 class="result">${game.winner===0?'Victory':'Defeat'}</h2><p>${game.winner===0?'The enemy King has fallen.':'Your King has fallen.'}</p><button id="newGame" class="primary">New match</button>`:
     game.draft?draftPanel():!human?'<span class="eyebrow">ENEMY TURN</span><p class="hint thinking">Opponent is choosing a piece and action…</p>':!u?`<span class="eyebrow">YOUR TURN · FREE SELECTION</span><h2>Select a piece</h2><p class="hint">Choose any ready allied piece on the board or in the allied field list. It can act once this cycle.</p><span class="pill">${available(game,0).length} ready to activate</span>`:
-    `<span class="eyebrow">YOUR ACTIVATION</span><div class="acting-unit ally" tabindex="0" ${unitAttrs(u.type)}><span class="mini-icon">${icon(u.type)}</span><div><h2>${u.name}</h2><small>SPD ${u.spd} · ${u.hp} HP</small></div></div>
+    `<span class="eyebrow">YOUR ACTIVATION</span><div class="acting-unit ally" tabindex="0" ${unitAttrs(u.type)}><span class="mini-icon">${icon(visualType(u))}</span><div><h2>${displayName(u)}</h2><small>SPD ${u.spd} · ${u.hp} HP</small></div></div>
       <p class="hint">Use the action bar on the board. ${t.skill} · ${u.cd?'Cooldown '+u.cd:t.cost+' energy'}.</p>
-      <p class="hint">${mode==='skill'?esc(t.desc)+(t.effect==='optic'?' Select an enemy to center the barrage.':''):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Click any ready ally on the board to switch pieces.</p>
+      <p class="hint">${mode==='skill'?esc(t.desc)+(t.effect==='optic'?' Select an enemy to center the barrage.':t.effect==='teleport'?' Select an enemy; Nightcrawler strikes every deployed enemy in sequence and returns.':t.effect==='copy'?' Select any deployed piece to copy its look and unique skill. The disguise breaks at 25% HP.':''):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Click any ready ally on the board to switch pieces.</p>
       ${mode==='skill'?targets(game,u,'skill').filter(v=>v.side===0).map(v=>`<button class="quiet" data-skill-target="${v.id}">Use skill on ${esc(v.name)}</button>`).join(''):''}`;
   app.innerHTML=`<section class="battle">
     <div class="battle-heading"><div><span class="eyebrow">${game.finale?'KING FINALE':'TACTICAL ARENA'} · TURN ${game.turn??1}</span><h1>Round ${game.round}</h1></div><div class="battle-meta"><span class="pill">You ${game.score[0]} · ${game.score[1]} Enemy</span><button id="restart" class="quiet">End match</button></div></div>
@@ -381,7 +402,7 @@ function renderBattle(){
         <div class="energy">Squad energy <b>${game.energy[0]} / ${game.maxEnergy[0]}</b></div>
         <details><summary>Reserves · ${bench(game,0).length}</summary>${bench(game,0).map(v=>`<div class="reserve" tabindex="0" ${unitAttrs(v.type)}>${v.name} <small>${v.hp} HP</small></div>`).join('')}</details>
       </aside>
-      <div class="center-column"><div class="board-wrap ${view==='3d'?'three-board':''} ${game.draft||human&&u?'has-dock':''}">${banner}
+      <div class="center-column"><div class="board-wrap ${view==='3d'?'three-board':''} ${game.draft||human&&u?'has-dock':''}" data-time-of-day="${(()=>{const h=new Date().getHours();return h>=20||h<5?'night':h<7||h>=18?'dusk':'day';})()}">${banner}
         <div class="view-tools"><span>${view==='3d'?'3D arena · Drag to rotate · Scroll to zoom':'2D tactical view'}</span>
           <div><button data-view="${view==='3d'?'2d':'3d'}">${view==='3d'?'2D view':'3D view'}</button>
           ${view==='3d'?'<button id="resetCamera">Reset camera</button>':''}</div></div>
@@ -428,32 +449,6 @@ function selectSquare(x,y){
   if(mode==='move')perform('move',null,x,y);
   else if((mode==='attack'||mode==='skill')&&v)perform(mode,v.id,x,y);
 }
-function updateColor(key,value){
-  if(!COLOR_FIELDS.some(([k])=>k===key))return false;
-  const hex=value.startsWith('#')?value:'#'+value;
-  if(!validHex(hex))return false;
-  appearance[key]=hex.toLowerCase();
-  save('crownfront.royalPalette.v2',appearance);
-  preview?.setAppearance(appearance);
-  return true;
-}
-function syncColorSwatch(key){
-  const swatch=app.querySelector('.swatch-trigger[for="color-'+key+'"]');
-  if(swatch)swatch.style.setProperty('--swatch',appearance[key]);
-  const label=app.querySelector('[data-hex-label="'+key+'"]');
-  if(label)label.value=appearance[key];
-}
-app.addEventListener('input',e=>{
-  const el=e.target,key=el.dataset.color||el.dataset.hex;
-  if(!key||!updateColor(key,el.value))return;
-  const other=app.querySelector('[data-color="'+key+'"]');
-  if(other&&el!==other)other.value=appearance[key];
-  syncColorSwatch(key);
-});
-app.addEventListener('change',e=>{
-  const key=e.target.dataset.color;
-  if(key&&updateColor(key,e.target.value))syncColorSwatch(key);
-});
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='closeShop'){returnFromShop();return;}
@@ -473,6 +468,14 @@ app.addEventListener('click',e=>{
   if(b.dataset.sellItem){const item=SHOP_CATALOG.find(v=>v.id===b.dataset.sellItem);if(!item)return;gems+=Math.floor(item.price*.6);if(item.type==='piece'){ownedPieces=ownedPieces.filter(v=>v!==item.piece);picks=picks.filter(v=>v!==item.piece);save('crownfront.roster.v1',picks);save('crownfront.ownedPieces.v1',ownedPieces);}else{ownedOutfits=ownedOutfits.filter(v=>v!==item.outfit);save('crownfront.ownedOutfits.v1',ownedOutfits);}save('crownfront.gems.v1',gems);setup();return;}
   if(b.id==='toSquad'){stage='squad';setup();window.scrollTo(0,0);return;}
   if(b.id==='backKing'){stage='king';arenaPrompt=false;setup();window.scrollTo(0,0);return;}
+  if(b.dataset.categoryTab){
+    const ready=picks.length===15&&GROUP_ORDER.every(key=>GROUPS[key][1].filter(t=>picks.includes(t)).length===GROUP_QUOTAS[key]);
+    const nextGroup=b.dataset.categoryTab;
+    if(ready&&GROUPS[nextGroup]){
+      group=nextGroup;previewType=selectedType(group);arenaPrompt=false;arenaPromptDismissed=true;setup();window.scrollTo(0,0);
+    }
+    return;
+  }
   if(b.id==='previousCategory'){const i=GROUP_ORDER.indexOf(group);if(i>0){arenaPrompt=false;group=GROUP_ORDER[i-1];previewType=selectedType(group);setup();window.scrollTo(0,0);}return;}
   if(b.id==='reviewRoster'){
     closeArenaPrompt(()=>{arenaPrompt=false;arenaPromptDismissed=true;setup();});
@@ -491,14 +494,11 @@ app.addEventListener('click',e=>{
     if(group==='pawn'){arenaPrompt=true;setup();return;}
     group=GROUP_ORDER[i+1];previewType=selectedType(group);arenaPrompt=false;setup();window.scrollTo(0,0);return;
   }
-  if(b.id==='resetColors'){
-    appearance={...DEFAULT_APPEARANCE};kingOutfit='crown-regalia';save('crownfront.royalPalette.v2',appearance);save('crownfront.kingOutfit.v1',kingOutfit);setup();return;
-  }
   if(b.dataset.outfit){
     const look=KING_OUTFITS.find(item=>item.id===b.dataset.outfit);if(!look)return;
     if(!ownedOutfits.includes(look.id)){openRoyalShop();return;}
     kingOutfit=look.id;appearance={...look.colors};
-    save('crownfront.kingOutfit.v1',kingOutfit);save('crownfront.royalPalette.v2',appearance);
+    save('crownfront.kingOutfit.v1',kingOutfit);
     preview?.setOutfit(kingOutfit,appearance);setup();pulseSelection('data-outfit',look.id);return;
   }
   if(b.dataset.stat){
@@ -523,11 +523,21 @@ app.addEventListener('click',e=>{
   }
   if(b.dataset.togglePiece){
     const t=b.dataset.togglePiece,members=GROUPS[group][1],quota=GROUP_QUOTAS[group];
-    let selected=members.filter(v=>picks.includes(v));previewType=t;
+    let selected=members.filter(v=>picks.includes(v)),replaced=false;previewType=t;
     if(picks.includes(t)){clearLaterCategories(group);picks=picks.filter(v=>v!==t);}
     else if(selected.length<quota)picks.push(t);
+    else if(selected.length===quota){
+      const firstSelected=picks.find(v=>members.includes(v));
+      picks=picks.filter(v=>v!==firstSelected);
+      const lastCurrent=picks.reduce((last,v,i)=>members.includes(v)?i:last,-1);
+      const groupIndex=GROUP_ORDER.indexOf(group);
+      const firstLater=picks.findIndex(v=>GROUP_ORDER.indexOf(GROUP_ORDER.find(key=>GROUPS[key][1].includes(v)))>groupIndex);
+      const insertAt=lastCurrent>=0?lastCurrent+1:firstLater>=0?firstLater:picks.length;
+      picks.splice(insertAt,0,t);replaced=true;
+    }
     save('crownfront.roster.v1',picks);selected=members.filter(v=>picks.includes(v));
-    arenaPromptDismissed=false;setup();pulseSelection('data-toggle-piece',t);
+    if(!replaced)arenaPromptDismissed=false;
+    setup();pulseSelection('data-toggle-piece',t);
     return;
   }
   if(b.dataset.group)return;

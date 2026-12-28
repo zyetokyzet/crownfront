@@ -14,14 +14,14 @@ export const KING_OUTFITS = [
   {
     id: 'grand-admiral',
     name: 'Grand Admiral',
-    description: 'Midnight uniform with polished brass details.',
-    colors: {skin:'#f0c3a9',color1:'#17243a',color2:'#e0e5eb',color3:'#d8b460',hair:'#c6cad4',color4:'#b9c4cb'}
+    description: 'White Justice coat, ice-blue vest, dark shirt, and gold epaulettes.',
+    colors: {skin:'#d9a585',color1:'#eaf0f6',color2:'#7b9fc7',color3:'#d9a838',hair:'#1b1c22',color4:'#4ba3ff'}
   },
   {
     id: 'ashen-sovereign',
     name: 'Ashen Sovereign',
-    description: 'Charcoal robes, ember accents, and pale trim.',
-    colors: {skin:'#e7bba2',color1:'#34333b',color2:'#d6d1c9',color3:'#b8674e',hair:'#aaa9b4',color4:'#b9c4cb'}
+    description: 'Spiked obsidian armor, pale fur, silver hair, and a crimson greatsword.',
+    colors: {skin:'#ece6e4',color1:'#1b1724',color2:'#d9d2bd',color3:'#b89c4f',hair:'#e8e8f0',color4:'#d92638'}
   },
   {
     id: 'winter-court',

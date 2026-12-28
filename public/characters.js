@@ -21,6 +21,8 @@ export const designs={
   warden:['#d5bc82','#242b34','#bc8e77','greathelm','heavy'],
   breaker:['#c8915d','#793a32','#a97350','visor','heavy'],
   cyclops:['#f2c447','#184b91','#d7a37f','optic','optic'],
+  nightcrawler:['#d9a84e','#9e1f28','#23477a','band','cloak'],
+  mystique:['#c8d0d8','#d8dde3','#2488d8','cap','swift'],
   oracle:['#e9d8a0','#527b83','#d3a17f','halo','book'],
   ember:['#f0a16d','#763b39','#aa7158','hood','runes'],
   lancer:['#d4dce9','#405c91','#b27859','helm','armor'],
