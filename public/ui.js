@@ -536,7 +536,9 @@ app.addEventListener('click',e=>{
       picks.splice(insertAt,0,t);replaced=true;
     }
     save('crownfront.roster.v1',picks);selected=members.filter(v=>picks.includes(v));
-    if(!replaced)arenaPromptDismissed=false;
+    // Any changed roster, including a full-quota replacement, should reopen
+    // the arena confirmation when the squad remains complete.
+    arenaPromptDismissed=false;
     setup();pulseSelection('data-toggle-piece',t);
     return;
   }
