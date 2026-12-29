@@ -31,12 +31,15 @@ export const TYPES = {
   solstice: {name:'Solstice', hp:84, atk:16, def:5, spd:8, skill:'Sunflare barrage', cost:5, cd:3, range:5, effect:'optic', desc:'A disciplined Rook who fires a focused prism beam or targets a 3-wide, 5-tall area with Sunflare Barrage.'},
   duskstep:{name:'Duskstep',hp:62,atk:15,def:2,spd:16,skill:'Veilstride',cost:5,cd:4,range:99,effect:'teleport',desc:'Blink in front of every deployed enemy, strike each one in sequence, then return to the starting square.'},
   mirage:{name:'Mirage',hp:70,atk:14,def:2,spd:12,skill:'Living guise',cost:4,cd:3,range:99,effect:'copy',desc:'Copy a deployed piece’s appearance and unique skill. The disguise breaks when Mirage reaches 25% health.'}
+  ,valiant:{name:'Valiant',hp:72,atk:17,def:4,spd:11,skill:'Oathbreaker’s Edge',cost:4,cd:3,range:3,effect:'break',desc:'Lunge at an enemy, deal a heavy strike, and stagger them for their next activation.'}
+  ,vesper:{name:'Vesper',hp:64,atk:11,def:3,spd:9,skill:'Dawnlit Benediction',cost:4,cd:3,range:4,effect:'heal',desc:'Restore an ally’s health and cleanse poison, armor break, and stun.'}
+  ,citadel:{name:'Citadel',hp:104,atk:13,def:7,spd:5,skill:'Bastion Ring',cost:4,cd:3,range:0,effect:'ward',desc:'Raise a ward around the King and reinforce Citadel with a protective shield.'}
 };
 export const ROSTER_GROUPS={
   queen:['queen','warqueen','oraclequeen','pyrequeen'],
-  rook:['bastion','siege','bulwark','breaker','solstice'],
-  bishop:['light','dark','oracle','ember','tempest','flux'],
-  knight:['vanguard','phantom','lancer','trickster','duskstep','mirage'],
+  rook:['bastion','siege','bulwark','breaker','solstice','citadel'],
+  bishop:['light','dark','oracle','ember','tempest','flux','vesper'],
+  knight:['vanguard','phantom','lancer','trickster','duskstep','mirage','valiant'],
   pawn:['shield','sapper','squire','runner','medic','guard','striker','herald','archer','alchemist']
 };
 export const ROSTER=Object.values(ROSTER_GROUPS).flat();

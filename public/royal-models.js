@@ -10,21 +10,24 @@ const ROYAL_COLORS={navy:0x142c60,blue:0x244b91,deep:0x101e43,gold:0xe0b45d,ligh
   armor:0xb9c4cb,armorShade:0x707c84};
 
 const QUEENS=new Set(['queen','warqueen','oraclequeen','pyrequeen']);
-const HEAVIES=new Set(['bastion','siege','breaker','bulwark','solstice']);
-const CASTERS=new Set(['light','dark','oracle','ember','tempest','flux']);
-const KNIGHTS=new Set(['vanguard','lancer','phantom','trickster','duskstep','mirage']);
+const HEAVIES=new Set(['bastion','siege','breaker','bulwark','solstice','citadel']);
+const CASTERS=new Set(['light','dark','oracle','ember','tempest','flux','vesper']);
+const KNIGHTS=new Set(['vanguard','lancer','phantom','trickster','duskstep','mirage','valiant']);
 
 const hairColors={vanguard:0xa84e38,phantom:0x575078,bastion:0x70503a,siege:0x708298,
   light:0xe6c78b,dark:0x82569d,shield:0x855c45,sapper:0xb26c3d,squire:0x795239,
   runner:0x39867e,medic:0xa9c7be,guard:0x514051,striker:0x69764b,herald:0xb67a9e,
   warqueen:0xc57456,oraclequeen:0x91a9d4,bulwark:0x8e795b,breaker:0xa95f44,
-  duskstep:0x181c26,mirage:0xc92a38,
+  duskstep:0x181c26,mirage:0xc92a38,valiant:0xd9e1ec,vesper:0xe2e6f2,citadel:0xcbd2dc,
   oracle:0xa4b7aa,ember:0xc27763,lancer:0x8ca6c9,trickster:0x9873b8,archer:0x9c8a5a,alchemist:0x67a896};
 
 const hex=s=>parseInt(s.slice(1),16);
 function shade(c,target,amount){return new THREE.Color(c).lerp(new THREE.Color(target),amount).getHex();}
 
 function palette(type,outfit='crown-regalia'){
+  if(type==='valiant')return {...ROYAL_COLORS,navy:0x1b3466,blue:0x325285,deep:0x111c36,gold:0xd9b15c,lightGold:0xfae090,fur:0xf4efe6,furShade:0xcfc6b8,hair:0xd9e1ec,hairShade:0x94a2b8,hairLight:0xffffff,skin:0xf0c7ac,boot:0x222938,gem:0x2478e8,armor:0x667c9e,armorShade:0x374761};
+  if(type==='vesper')return {...ROYAL_COLORS,navy:0x193163,blue:0x2a4f94,deep:0x101c38,gold:0xdfb55f,lightGold:0xffe296,fur:0xf5efe2,furShade:0xd4cbb8,hair:0xe2e6f2,hairShade:0xa9b4cf,hairLight:0xffffff,skin:0xf3d1be,boot:0x232433,gem:0x257cf0,armor:0xc9d2de,armorShade:0x6e7b8f};
+  if(type==='citadel')return {...ROYAL_COLORS,navy:0x1b3360,blue:0x2f4d80,deep:0x101b33,gold:0xdab25d,lightGold:0xfce194,fur:0xf2ece0,furShade:0xcbc2b2,hair:0xcbd2dc,hairShade:0x8894a6,hairLight:0xf4f7fb,skin:0xe7b99c,boot:0x212836,gem:0x2276e6,armor:0x627796,armorShade:0x344359};
   if(type==='pyrequeen')return {...ROYAL_COLORS,navy:0x6e1b24,blue:0xb83227,deep:0x2b0a10,gold:0xe89c3c,lightGold:0xffd466,fur:0xf29f38,furShade:0xc45322,hair:0xd95626,hairShade:0x8c2712,hairLight:0xffbe55,skin:0xeab898,boot:0x3b1016,gem:0xff9b26,armor:0xd97a2b,armorShade:0x6e2412};
   if(type==='tempest')return {...ROYAL_COLORS,navy:0x171a24,blue:0x293042,deep:0x0c0e14,gold:0xd4a942,lightGold:0xf5dc89,fur:0xdce6f2,furShade:0x97a8bd,hair:0xeef4fb,hairShade:0x9fb0c4,hairLight:0xffffff,skin:0x593b2c,boot:0x11141c,gem:0x78c8ff,armor:0xc4a44d,armorShade:0x5e4b1c};
   if(type==='flux')return {...ROYAL_COLORS,navy:0x24223d,blue:0x3a3563,deep:0x121021,gold:0xd9829c,lightGold:0xffb8cf,fur:0x7a432e,furShade:0x4a2518,hair:0x2b211e,hairShade:0x140f0d,hairLight:0x5e463e,skin:0xcfa082,boot:0x1c1929,gem:0xff5ca8,armor:0x6e3d2b,armorShade:0x381d14};

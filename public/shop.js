@@ -1,7 +1,7 @@
 import {TYPES} from './engine.js';
 import {KING_OUTFITS} from './outfits.js';
 
-export const STARTER_PIECES=['queen','bastion','siege','light','dark','vanguard','phantom','shield','sapper','squire','runner','medic','guard','striker','herald'];
+export const STARTER_PIECES=['queen','bastion','siege','light','dark','vanguard','phantom','shield','sapper','squire','runner','medic','guard','striker','herald','valiant','vesper','citadel'];
 export const TEMP_GEM_GRANT=1000;
 export const SHOP_CATALOG=[
   ...['pyrequeen','tempest','flux'].map((id,i)=>({id:'piece:'+id,type:'piece',piece:id,name:TYPES[id].name,price:[1600,1050,1200][i],description:TYPES[id].desc})),
