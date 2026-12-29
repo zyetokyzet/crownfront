@@ -1,0 +1,18 @@
+.battle .battle-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);align-items:start;gap:16px}
+.battle .side-panel{display:none}
+.battle .center-column{grid-column:1;grid-row:1;min-width:0}
+.battle .battle-sidebar{display:grid;grid-column:2;grid-row:1;gap:12px;min-width:0;grid-template-columns:1fr}
+.battle-sidebar .squad-overview-lanes{display:grid;grid-template-columns:1fr;gap:8px}
+.battle-sidebar .log-list{max-height:320px;overflow:auto}
+.draft-tray{padding:16px;margin-top:12px}
+.draft-tray .draft-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:none;margin:14px 0}
+.draft-tray .draft-options button{display:flex;flex-direction:column;align-items:center;justify-content:start;text-align:center;gap:5px;padding:8px 4px;min-width:0}
+.draft-tray .mini-icon{width:48px;height:64px;display:grid;place-items:center}
+.draft-tray .mini-icon img,.draft-tray .mini-icon svg{width:100%;height:100%;object-fit:contain}
+.draft-tray .draft-options b,.draft-tray .draft-options small,.draft-tray .draft-options em{display:block;white-space:normal}
+.draft-tray .draft-options small{color:#d7be84}
+.draft-tray .draft-options em{font-size:10px;font-style:normal;opacity:.8}
+@media(max-width:850px){
+ .battle .battle-grid{grid-template-columns:1fr}
+ .battle .center-column,.battle .battle-sidebar{grid-column:1;grid-row:auto}
+}

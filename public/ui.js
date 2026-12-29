@@ -410,12 +410,12 @@ function draftPanel(){
   return `<span class="eyebrow">${d.finale?'KING FINALE':'ROUND '+d.round}</span><h2>Select ${required} ${required===1?'piece':'pieces'}</h2>
     <p class="hint">${d.finale?(d.redraft?'Both Kings remain on their current squares with current HP and statuses.':'Your King enters with the squad.'):'The King remains in reserve.'} Both sides have the same squad limit.</p>
     <div class="draft-options">${game.units.filter(v=>v.side===0&&(v.type==='king'||picks.includes(v.type))).sort((a,b)=>{
-      const order=(hub.formationOrder||[]).filter(t=>picks.includes(t));for(const t of picks)if(!order.includes(t))order.push(t);
-      const ai=a.type==='king'?-1:order.indexOf(a.type),bi=b.type==='king'?-1:order.indexOf(b.type);return ai-bi;
+      const rank=t=>t==='king'?-1:GROUP_ORDER.findIndex(k=>GROUPS[k][1].includes(t));
+      return rank(a.type)-rank(b.type)||a.name.localeCompare(b.name);
     }).map(v=>{
       const status=rosterStatus(game,v),chosen=d.selected.includes(v.id);
       return `<button data-draft="${v.id}" ${status!=='Available'?'disabled':''} class="${chosen?'chosen':''}" ${unitAttrs(v.type)} title="${v.name} · ${status}">
-        <span class="mini-icon">${icon(v.type)}</span><span><b>${v.name}</b><small>${status}${chosen?' · Selected':''}</small></span></button>`;
+        <span class="mini-icon">${icon(v.type)}</span><span><b>${v.name}</b><small>${v.type==='king'?'King':GROUPS[GROUP_ORDER.find(k=>GROUPS[k][1].includes(v.type))]?.[0]||''}</small><em>${status}${chosen?' · Selected':''}</em></span></button>`;
     }).join('')}</div>
     <p class="hint">${d.selected.length} / ${required} selected · Round ${game.round}</p>
     <button data-confirm-draft class="primary" ${d.selected.length!==required?'disabled':''}>Deploy squad</button>`;
@@ -528,10 +528,11 @@ function renderBattle(){
         <div class="combat-feedback-bar ${latestFx?'fx-'+latestFx.kind:''}" role="status" aria-live="polite"><span>COMBAT EFFECT</span><strong>${latestFx?esc(latestFx.label):'Waiting for an action'}</strong></div>
         <div class="legend"><span><i class="blue-dot"></i> Your army</span><span><i class="red-dot"></i> Enemy</span><span><i class="legal-dot"></i> ${mode==='move'?'Legal move squares':mode==='attack'?'Attack range · adjacent':'Skill range · selected unit'}</span></div>
         ${game.draft?'':activationTrack()}
+        ${game.draft?'<section class="panel draft-tray">'+draftPanel()+'</section>':''}
+      </div>
+      <aside class="right-column battle-sidebar">${game.draft?'':`<section class="panel action-panel">${rightContent}</section>`}
         ${squadOverview()}
         <section class="panel log-panel arena-log"><div><span class="eyebrow">COMBAT FEED</span><h2>Battle log</h2></div><div class="log-list">${game.log.map(l=>`<div class="log-entry ${l.kind}">${esc(l.text)}</div>`).join('')}</div></section>
-      </div>
-      <aside class="right-column"><section class="panel action-panel">${rightContent}</section>
       </aside>
     </div>
   </section>${forfeitOpen?`<div class="forfeit-backdrop"><section class="forfeit-screen" role="dialog" aria-modal="true" aria-labelledby="forfeit-title"><span class="eyebrow">BATTLE PAUSED · ROUND ${game.round}</span><div class="forfeit-sigil" aria-hidden="true">⚔</div><h2 id="forfeit-title">Would you like to forfeit your fight?</h2><p>Your current battle will end and you’ll return to the Royal Chamber.</p><div class="forfeit-actions"><button id="cancelForfeit" class="quiet">Stay in the battle</button><button id="confirmForfeit" class="primary danger-action">Forfeit fight</button></div></section></div>`:''}${paused?`<div class="pause-backdrop"><section class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-mark" aria-hidden="true">Ⅱ</div><span class="eyebrow">BATTLE PAUSED · ROUND ${game.round}</span><h2 id="pauseTitle">Take your time.</h2><p>Your battle state is autosaved on this device.</p><div class="pause-actions"><button class="primary" id="resumeBattle">Resume battle</button><button class="quiet" data-hub="pause-settings">Settings</button><button class="quiet" id="pauseManual">Field manual</button><button class="quiet" id="quitToMenu">Quit to menu · Save battle</button><button class="quiet danger-action" id="pauseForfeit">Forfeit fight</button></div></section></div>`:''}`;
