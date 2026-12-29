@@ -39,28 +39,7 @@ function hash2(x, z, seed = 731) {
   return h - Math.floor(h);
 }
 
-function valueNoise2D(x, z, seed = 731) {
-  const ix = Math.floor(x), iz = Math.floor(z);
-  const fx = x - ix, fz = z - iz;
-  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
-  const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed);
-  const c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
-  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
-}
-
-function fbm2D(x, z, octaves = 4, seed = 731) {
-  let sum = 0, amp = 0.5, freq = 1, norm = 0;
-  for (let i = 0; i < octaves; i++) {
-    sum += amp * valueNoise2D(x * freq, z * freq, seed + i * 37);
-    norm += amp;
-    amp *= 0.5;
-    freq *= 2.04;
-  }
-  return sum / norm;
-}
-
-// Weathered medieval ashlar stone (color + bump + roughness variation for subtle shine)
-function makeCastleStoneTextures(baseHex = '#96938a', mossAlpha = 0.22) {
+function makeTravertineTextures(baseHex = '#a8967c', darkStreakAlpha = 0.34) {
   const size = 512;
   const cCanvas = document.createElement('canvas');
   cCanvas.width = cCanvas.height = size;
@@ -76,12 +55,12 @@ function makeCastleStoneTextures(baseHex = '#96938a', mossAlpha = 0.22) {
 
   cCtx.fillStyle = baseHex;
   cCtx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#707070';
+  bCtx.fillStyle = '#787878';
   bCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = '#b4b4b4';
+  rCtx.fillStyle = '#9c9c9c';
   rCtx.fillRect(0, 0, size, size);
 
-  const rows = 10, cols = 6;
+  const rows = 12, cols = 8;
   const rowH = size / rows, colW = size / cols;
 
   for (let r = 0; r < rows; r++) {
@@ -89,77 +68,61 @@ function makeCastleStoneTextures(baseHex = '#96938a', mossAlpha = 0.22) {
     for (let c = -1; c <= cols; c++) {
       const x = c * colW + offset;
       const y = r * rowH;
-      const tone = (hash2(c + 10, r + 20, 409) - 0.5) * 36;
-      const shade = Math.max(0, Math.min(255, 146 + tone));
+      const tone = (hash2(c + 13, r + 29, 409) - 0.5) * 38;
+      const red = Math.max(0, Math.min(255, 174 + tone));
+      const grn = Math.max(0, Math.min(255, 156 + tone * 0.92));
+      const blu = Math.max(0, Math.min(255, 132 + tone * 0.8));
 
-      cCtx.fillStyle = `rgba(${shade}, ${shade - 2}, ${shade - 8}, 0.45)`;
+      cCtx.fillStyle = `rgba(${red}, ${grn}, ${blu}, 0.55)`;
       cCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
 
-      const bVal = Math.round(115 + tone * 1.4);
+      const bVal = Math.max(0, Math.min(255, Math.round(122 + tone * 1.3)));
       bCtx.fillStyle = `rgb(${bVal}, ${bVal}, ${bVal})`;
       bCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
 
-      // Slightly smoother worn stone faces for subtle 3D shine
-      const rVal = Math.max(115, Math.min(235, Math.round(168 - tone * 0.8)));
+      const rVal = Math.max(95, Math.min(230, Math.round(145 - tone * 0.7)));
       rCtx.fillStyle = `rgb(${rVal}, ${rVal}, ${rVal})`;
       rCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
 
-      cCtx.strokeStyle = 'rgba(34, 33, 30, 0.58)';
-      cCtx.lineWidth = 2.2;
+      cCtx.strokeStyle = 'rgba(32, 26, 22, 0.58)';
+      cCtx.lineWidth = 2;
       cCtx.strokeRect(x + 1, y + 1, colW - 2, rowH - 2);
 
-      bCtx.strokeStyle = 'rgba(18, 18, 18, 0.88)';
-      bCtx.lineWidth = 2.8;
+      bCtx.strokeStyle = 'rgba(15, 15, 15, 0.9)';
+      bCtx.lineWidth = 2.6;
       bCtx.strokeRect(x + 1, y + 1, colW - 2, rowH - 2);
 
-      rCtx.strokeStyle = 'rgb(242, 242, 242)';
-      rCtx.lineWidth = 3.0;
+      rCtx.strokeStyle = 'rgb(238, 238, 238)';
+      rCtx.lineWidth = 2.6;
       rCtx.strokeRect(x + 1, y + 1, colW - 2, rowH - 2);
     }
   }
 
-  // Damp vertical streaks
-  for (let i = 0; i < 65; i++) {
+  // Soot / weather streaks like the night Colosseum
+  for (let i = 0; i < 90; i++) {
     const sx = hash2(i, 1, 919) * size;
-    const w = 4 + hash2(i, 2, 919) * 14;
-    const h = 90 + hash2(i, 3, 919) * 260;
+    const w = 3 + hash2(i, 2, 919) * 14;
+    const h = 80 + hash2(i, 3, 919) * 280;
     const sy = hash2(i, 4, 919) * (size - h);
     const grad = cCtx.createLinearGradient(0, sy, 0, sy + h);
-    grad.addColorStop(0, 'rgba(30, 32, 26, 0.34)');
-    grad.addColorStop(1, 'rgba(30, 32, 26, 0)');
+    grad.addColorStop(0, `rgba(22, 18, 16, ${darkStreakAlpha})`);
+    grad.addColorStop(1, 'rgba(22, 18, 16, 0)');
     cCtx.fillStyle = grad;
     cCtx.fillRect(sx, sy, w, h);
-
-    rCtx.fillStyle = 'rgba(110, 110, 110, 0.25)';
-    rCtx.fillRect(sx, sy, w, h);
-  }
-
-  // Moss & mineral speckles
-  for (let i = 0; i < 2400; i++) {
-    const gx = hash2(i, 5, 773) * size;
-    const gy = hash2(i, 6, 773) * size;
-    const rad = 1 + hash2(i, 7, 773) * 4.5;
-    if (i % 6 === 0 && mossAlpha > 0) {
-      cCtx.fillStyle = `rgba(76, 94, 54, ${mossAlpha})`;
-      rCtx.fillStyle = 'rgba(235, 235, 235, 0.45)';
-    } else {
-      cCtx.fillStyle = i % 2 ? 'rgba(255,250,238,0.09)' : 'rgba(22,22,20,0.14)';
-    }
-    cCtx.beginPath(); cCtx.arc(gx, gy, rad, 0, Math.PI * 2); cCtx.fill();
   }
 
   const map = new THREE.CanvasTexture(cCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(2, 1.4);
+  map.repeat.set(2, 1.5);
 
   const bumpMap = new THREE.CanvasTexture(bCanvas);
   bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(2, 1.4);
+  bumpMap.repeat.set(2, 1.5);
 
   const roughnessMap = new THREE.CanvasTexture(rCanvas);
   roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
-  roughnessMap.repeat.set(2, 1.4);
+  roughnessMap.repeat.set(2, 1.5);
 
   return { map, bumpMap, roughnessMap };
 }
@@ -171,18 +134,18 @@ function makeGreyBoardTexture(baseTex) {
   if (baseTex && baseTex.image) {
     ctx.drawImage(baseTex.image, 0, 0, 256, 256);
   } else {
-    ctx.fillStyle = '#a8aba8';
+    ctx.fillStyle = '#b4b8bc';
     ctx.fillRect(0, 0, 256, 256);
   }
 
   for (let i = 0; i < 1200; i++) {
     const x = hash2(i, 1, 521) * 256;
     const y = hash2(i, 2, 521) * 256;
-    ctx.fillStyle = i % 2 ? 'rgba(242, 245, 248, 0.10)' : 'rgba(22, 24, 28, 0.14)';
+    ctx.fillStyle = i % 2 ? 'rgba(248, 250, 252, 0.11)' : 'rgba(20, 22, 26, 0.14)';
     ctx.fillRect(x, y, 3, 2);
   }
 
-  ctx.strokeStyle = 'rgba(130, 136, 144, 0.45)';
+  ctx.strokeStyle = 'rgba(155, 162, 170, 0.5)';
   ctx.lineWidth = 6;
   ctx.strokeRect(4, 4, 248, 248);
 
@@ -191,293 +154,256 @@ function makeGreyBoardTexture(baseTex) {
   return tex;
 }
 
-function makeGroundTexture() {
-  const size = 512;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const ctx = c.getContext('2d');
-  const img = ctx.createImageData(size, size);
-
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const n = fbm2D(x / 36, y / 36, 4, 613);
-    const grit = (hash2(x, y, 911) - 0.5) * 0.25;
-    const v = Math.max(0, Math.min(255, Math.round((0.52 + n * 0.36 + grit) * 165)));
-    const i = (y * size + x) * 4;
-    img.data[i] = Math.min(255, Math.round(v * 1.04));
-    img.data[i + 1] = Math.min(255, Math.round(v * 1.01));
-    img.data[i + 2] = Math.min(255, Math.round(v * 0.92));
-    img.data[i + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(24, 24);
-  return tex;
-}
-
 export function buildBattlworld(arena) {
   const s = arena.scene;
+  const showCrowd = true;
   let seed = 731;
   const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
-  // --- LIGHTING & SHADOW POLISH ---
+  // --- NIGHT STADIUM LIGHTING & SHADOWS ---
   if (arena.renderer && arena.renderer.shadowMap) {
     arena.renderer.shadowMap.enabled = true;
     arena.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   }
 
-  const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.85);
-  keyLight.position.set(16, 24, 14);
+  const keyLight = new THREE.DirectionalLight(0xffe4bd, 1.35);
+  keyLight.position.set(18, 26, 16);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(2048, 2048);
-  keyLight.shadow.camera.near = 2;
-  keyLight.shadow.camera.far = 70;
-  const d = 18;
-  keyLight.shadow.camera.left = -d;
-  keyLight.shadow.camera.right = d;
-  keyLight.shadow.camera.top = d;
-  keyLight.shadow.camera.bottom = -d;
-  keyLight.shadow.bias = -0.0005;
+  keyLight.shadow.camera.near = 4;
+  keyLight.shadow.camera.far = 85;
+  const bound = 24;
+  keyLight.shadow.camera.left = -bound;
+  keyLight.shadow.camera.right = bound;
+  keyLight.shadow.camera.top = bound;
+  keyLight.shadow.camera.bottom = -bound;
+  keyLight.shadow.bias = -0.0004;
   s.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x9ec5e8, 0.65);
-  rimLight.position.set(-18, 12, -16);
-  s.add(rimLight);
+  const moonRim = new THREE.DirectionalLight(0x6d93c4, 0.55);
+  moonRim.position.set(-22, 16, -18);
+  s.add(moonRim);
 
-  const hemi = new THREE.HemisphereLight(0xdbe8f4, 0x3b3a34, 0.55);
+  const hemi = new THREE.HemisphereLight(0x3a475e, 0x241d17, 0.65);
   s.add(hemi);
 
-  const stone = makeCastleStoneTextures('#9b988e', 0.22);
-  const warmStone = makeCastleStoneTextures('#aba290', 0.16);
-  const groundTex = makeGroundTexture();
+  const stoneTex = makeTravertineTextures('#b5a388', 0.36);
+  const darkStoneTex = makeTravertineTextures('#7c6e5c', 0.45);
 
-  const wallMat = new THREE.MeshPhysicalMaterial({
-    map: stone.map,
-    bumpMap: stone.bumpMap,
-    bumpScale: 0.3,
-    roughnessMap: stone.roughnessMap,
-    roughness: 0.78,
+  const stadiumMat = new THREE.MeshPhysicalMaterial({
+    map: stoneTex.map,
+    bumpMap: stoneTex.bumpMap,
+    bumpScale: 0.32,
+    roughnessMap: stoneTex.roughnessMap,
+    roughness: 0.72,
+    metalness: 0.1,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.48,
+  });
+
+  const seatingMat = new THREE.MeshPhysicalMaterial({
+    map: darkStoneTex.map,
+    bumpMap: darkStoneTex.bumpMap,
+    bumpScale: 0.25,
+    roughnessMap: darkStoneTex.roughnessMap,
+    color: 0x9b8e7b,
+    roughness: 0.82,
     metalness: 0.08,
-    clearcoat: 0.14,
+    clearcoat: 0.12,
     clearcoatRoughness: 0.62,
   });
 
-  const ruinMat = new THREE.MeshPhysicalMaterial({
-    map: warmStone.map,
-    bumpMap: warmStone.bumpMap,
-    bumpScale: 0.38,
-    roughnessMap: warmStone.roughnessMap,
-    color: 0xa49b8a,
-    roughness: 0.84,
-    metalness: 0.06,
-    clearcoat: 0.08,
-    clearcoatRoughness: 0.75,
-  });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
 
-  // --- OUTER COURTYARD & SHINY MOAT ---
-  const courtyardGeo = new THREE.PlaneGeometry(240, 240, 96, 96);
-  courtyardGeo.rotateX(-Math.PI / 2);
-  const cPos = courtyardGeo.attributes.position;
-  for (let i = 0; i < cPos.count; i++) {
-    const x = cPos.getX(i), z = cPos.getZ(i);
-    const r = Math.hypot(x, z);
-    const n = (fbm2D(x * 0.06, z * 0.06, 3, 211) - 0.5) * 1.4;
-    const moatDip = (r > 13.8 && r < 22.5) ? -0.95 : 0;
-    cPos.setY(i, -0.58 + moatDip + (r > 8 ? n * Math.min(1, (r - 8) / 14) : 0));
-  }
-  courtyardGeo.computeVertexNormals();
-  const courtyard = arena.mesh(
+  const stadium = new THREE.Group();
+  stadium.name = 'Colosseum Stadium';
+  s.add(stadium);
+
+  // --- OUTER PLAZA & ARENA FLOOR ---
+  const plaza = arena.mesh(
     s,
-    courtyardGeo,
+    new THREE.CircleGeometry(46, 64),
     new THREE.MeshStandardMaterial({
-      map: groundTex,
-      bumpMap: stone.bumpMap,
-      bumpScale: 0.24,
-      color: 0x7a7e6d,
+      color: 0x2a2724,
+      map: darkStoneTex.map,
+      bumpMap: darkStoneTex.bumpMap,
+      bumpScale: 0.2,
       roughness: 0.94,
-      metalness: 0.04,
+      metalness: 0.05,
     })
   );
-  courtyard.receiveShadow = true;
+  plaza.rotation.x = -Math.PI / 2;
+  plaza.position.y = -0.78;
+  plaza.receiveShadow = true;
 
-  const moat = arena.mesh(
+  const arenaFloor = arena.mesh(
     s,
-    new THREE.RingGeometry(14.2, 22.2, 72),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x2c4240,
-      roughness: 0.16,
-      metalness: 0.45,
-      clearcoat: 0.75,
-      clearcoatRoughness: 0.18,
-      transparent: true,
-      opacity: 0.88,
-    })
+    new THREE.CylinderGeometry(8.2, 8.6, 0.75, 64),
+    seatingMat
   );
-  moat.rotation.x = -Math.PI / 2;
-  moat.position.y = -0.82;
-  moat.receiveShadow = true;
+  arenaFloor.position.set(0, -0.44, 0);
+  arenaFloor.receiveShadow = true;
 
-  // --- ARENA FLOOR & STEPPED COLOSSEUM SEATING ---
-  const floorDisc = arena.mesh(
-    s,
-    new THREE.CylinderGeometry(7.7, 8.3, 0.74, 64),
-    ruinMat
+  // Podium wall around the board with arched portals
+  const podiumWall = new THREE.Mesh(
+    new THREE.CylinderGeometry(7.35, 7.55, 1.35, 48, 1, true),
+    stadiumMat
   );
-  floorDisc.position.set(0, -0.44, 0);
-  floorDisc.receiveShadow = true;
+  podiumWall.position.set(0, 0.32, 0);
+  podiumWall.material.side = THREE.DoubleSide;
+  podiumWall.castShadow = podiumWall.receiveShadow = true;
+  stadium.add(podiumWall);
 
-  // Inner stepped stone benches for Colosseum depth
-  for (let step = 0; step < 2; step++) {
-    const rad = 7.45 + step * 0.45;
-    const bench = arena.mesh(
-      s,
-      new THREE.TorusGeometry(rad, 0.22, 8, 64),
-      ruinMat
+  // --- STEPPED STADIUM SEATING BOWL (CAVEA) ---
+  const seatRows = 7;
+  const seatPositions = [];
+  for (let r = 0; r < seatRows; r++) {
+    const rad = 8.4 + r * 1.15;
+    const y = 0.45 + r * 0.68;
+    const tierRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(rad + 0.58, rad + 0.66, 0.68, 48, 1, true),
+      seatingMat
     );
-    bench.rotation.x = Math.PI / 2;
-    bench.position.y = 0.08 + step * 0.36;
-    bench.castShadow = bench.receiveShadow = true;
+    tierRing.position.set(0, y, 0);
+    tierRing.material.side = THREE.DoubleSide;
+    tierRing.receiveShadow = true;
+    stadium.add(tierRing);
+
+    const benchCap = new THREE.Mesh(
+      new THREE.TorusGeometry(rad + 0.28, 0.16, 6, 48),
+      stadiumMat
+    );
+    benchCap.rotation.x = Math.PI / 2;
+    benchCap.position.set(0, y + 0.34, 0);
+    benchCap.castShadow = benchCap.receiveShadow = true;
+    stadium.add(benchCap);
+
+    // Collect seat anchors for instanced spectators
+    const seatsInRow = 48 + r * 8;
+    for (let k = 0; k < seatsInRow; k++) {
+      if (random() < 0.62) {
+        const a = (k / seatsInRow) * Math.PI * 2 + (random() - 0.5) * 0.04;
+        seatPositions.push({
+          x: Math.cos(a) * (rad + 0.28),
+          y: y + 0.58,
+          z: Math.sin(a) * (rad + 0.28),
+          rotY: -a - Math.PI / 2,
+          color: [0xd9d2c5, 0x8f3b2e, 0x3b526b, 0xb88b4a, 0x5c5852][Math.floor(random() * 5)],
+        });
+      }
+    }
   }
 
-  // --- CASTLE-COLOSSEUM RING (BOARD SITS INSIDE IT) ---
-  const colosseum = new THREE.Group();
-  colosseum.name = 'Castle Colosseum';
-  s.add(colosseum);
-
-  const bayCount = 24;
-  const innerR = 8.4;
+  // --- 3-TIER ARCHED COLOSSEUM FACADE + ATTIC WALL ---
+  const bays = 36;
+  const facadeR = 16.4;
   const tiers = [
-    { baseY: -0.35, h: 2.35, r: innerR, brokenChance: 0.10 },
-    { baseY: 2.0,  h: 2.25, r: innerR + 0.35, brokenChance: 0.28 },
-    { baseY: 4.25, h: 1.85, r: innerR + 0.7, brokenChance: 0.52 },
+    { baseY: -0.5, h: 3.1, r: facadeR, dropChance: 0.05 },
+    { baseY: 2.6,  h: 2.9, r: facadeR + 0.25, dropChance: 0.18 },
+    { baseY: 5.5,  h: 2.5, r: facadeR + 0.5, dropChance: 0.38 },
   ];
 
-  const pierGeo = new THREE.BoxGeometry(0.95, 1, 1.35);
-  const lintelGeo = new THREE.BoxGeometry(2.35, 0.42, 1.45);
-  const corniceGeo = new THREE.BoxGeometry(2.55, 0.18, 1.65);
-  const merlonGeo = new THREE.BoxGeometry(0.68, 0.72, 0.78);
-
-  const pierAlive = tiers.map(() => Array(bayCount).fill(false));
+  const pierGeo = new THREE.BoxGeometry(1.05, 1, 1.45);
+  const lintelGeo = new THREE.BoxGeometry(1.0, 0.45, 1.55);
+  const alive = tiers.map(() => Array(bays).fill(false));
 
   for (let t = 0; t < tiers.length; t++) {
     const tier = tiers[t];
-    for (let i = 0; i < bayCount; i++) {
-      const a = (i / bayCount) * Math.PI * 2;
-      const isGate = Math.sin(a) > 0.92 && Math.abs(Math.cos(a)) < 0.38;
-      if (isGate && t === 0) continue;
+    for (let i = 0; i < bays; i++) {
+      const a = (i / bays) * Math.PI * 2;
+      const supported = t === 0 || alive[t - 1][i];
+      if (!supported && random() < 0.8) continue;
 
-      const hasSupportBelow = t === 0 || pierAlive[t - 1][i];
-      if (!hasSupportBelow && random() < 0.75) continue;
+      // Keep one dramatic broken curve on the upper-right arc like the Colosseum
+      const inRuinedArc = t >= 1 && a > 0.2 && a < 1.35 && random() < tier.dropChance * 1.6;
+      if (inRuinedArc || (t > 0 && random() < tier.dropChance * 0.5)) continue;
 
-      if (random() < tier.brokenChance) {
-        if (hasSupportBelow && random() < 0.55) {
-          const stubH = tier.h * (0.34 + random() * 0.35);
-          const stub = new THREE.Mesh(pierGeo, ruinMat);
-          stub.scale.set(1.1, stubH, 1.1);
-          stub.position.set(Math.cos(a) * tier.r, tier.baseY + stubH * 0.5, Math.sin(a) * tier.r);
-          stub.rotation.y = -a + Math.PI / 2;
-          stub.castShadow = stub.receiveShadow = true;
-          colosseum.add(stub);
-        }
-        continue;
-      }
+      alive[t][i] = true;
 
-      pierAlive[t][i] = true;
-
-      const pier = new THREE.Mesh(pierGeo, wallMat);
+      const pier = new THREE.Mesh(pierGeo, stadiumMat);
       pier.scale.y = tier.h;
       pier.position.set(Math.cos(a) * tier.r, tier.baseY + tier.h * 0.5, Math.sin(a) * tier.r);
       pier.rotation.y = -a + Math.PI / 2;
       pier.castShadow = pier.receiveShadow = true;
-      colosseum.add(pier);
+      stadium.add(pier);
 
-      const nextIdx = (i + 1) % bayCount;
-      const nextA = (nextIdx / bayCount) * Math.PI * 2;
+      // Warm amber arch glow inside every 2nd bay
+      if (i % 2 === 0 && t < 2) {
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), lampMat);
+        lamp.position.set(Math.cos(a) * (tier.r - 0.65), tier.baseY + tier.h * 0.65, Math.sin(a) * (tier.r - 0.65));
+        stadium.add(lamp);
+      }
+
+      const nextIdx = (i + 1) % bays;
+      const nextA = (nextIdx / bays) * Math.PI * 2;
       const midA = (a + nextA) * 0.5;
-      const spanLen = 2 * tier.r * Math.sin(Math.PI / bayCount);
+      const spanLen = 2 * tier.r * Math.sin(Math.PI / bays);
 
-      // Only span a lintel if the next pier on this tier also exists (no floating bridges)
-      const nextExists = (t === 0 && !(Math.sin(nextA) > 0.92 && Math.abs(Math.cos(nextA)) < 0.38)) ||
-        (t > 0 && pierAlive[t - 1][nextIdx]);
-      if (nextExists || t === 0) {
-        const lintel = new THREE.Mesh(lintelGeo, wallMat);
-        lintel.scale.set(spanLen / 2.1, 1, 1);
-        lintel.position.set(Math.cos(midA) * tier.r, tier.baseY + tier.h - 0.22, Math.sin(midA) * tier.r);
-        lintel.rotation.y = -midA + Math.PI / 2;
-        lintel.castShadow = lintel.receiveShadow = true;
-        colosseum.add(lintel);
-
-        const cornice = new THREE.Mesh(corniceGeo, ruinMat);
-        cornice.scale.set(spanLen / 2.1, 1, 1);
-        cornice.position.set(Math.cos(midA) * (tier.r + 0.08), tier.baseY + tier.h + 0.04, Math.sin(midA) * (tier.r + 0.08));
-        cornice.rotation.y = -midA + Math.PI / 2;
-        cornice.castShadow = cornice.receiveShadow = true;
-        colosseum.add(cornice);
-      }
-
-      if (t === tiers.length - 1 && random() > 0.35) {
-        const merlon = new THREE.Mesh(merlonGeo, wallMat);
-        merlon.position.set(Math.cos(midA) * (tier.r + 0.25), tier.baseY + tier.h + 0.42, Math.sin(midA) * (tier.r + 0.25));
-        merlon.rotation.y = -midA + Math.PI / 2;
-        merlon.castShadow = true;
-        colosseum.add(merlon);
-      }
+      const lintel = new THREE.Mesh(lintelGeo, stadiumMat);
+      lintel.scale.x = spanLen * 1.04;
+      lintel.position.set(Math.cos(midA) * tier.r, tier.baseY + tier.h - 0.22, Math.sin(midA) * tier.r);
+      lintel.rotation.y = -midA + Math.PI / 2;
+      lintel.castShadow = lintel.receiveShadow = true;
+      stadium.add(lintel);
     }
   }
 
-  // --- CYLINDRICAL CASTLE KEEP TOWERS ---
-  const towerAngles = [0.65, 2.35, 3.85, 5.45];
-  towerAngles.forEach((a, idx) => {
-    const tr = innerR + 0.65;
-    const tx = Math.cos(a) * tr, tz = Math.sin(a) * tr;
-    const fullH = idx === 1 ? 5.2 : 7.4 + (idx % 2) * 1.3;
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.78, fullH, 18), idx === 1 ? ruinMat : wallMat);
-    tower.position.set(tx, -0.35 + fullH * 0.5, tz);
-    tower.castShadow = tower.receiveShadow = true;
-    colosseum.add(tower);
-
-    if (idx !== 1) {
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.55, 18), ruinMat);
-      crown.position.set(tx, -0.35 + fullH + 0.25, tz);
-      crown.castShadow = true;
-      colosseum.add(crown);
-    }
-  });
-
-  // --- CASTLE BRIDGE / CAUSEWAY ---
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.45, 16.5), ruinMat);
-  bridge.position.set(0, -0.38, 16.2);
-  bridge.receiveShadow = bridge.castShadow = true;
-  colosseum.add(bridge);
-
-  for (let i = -3; i <= 3; i++) {
-    if (i === 0) continue;
-    for (const side of [-1.25, 1.25]) {
-      const h = 0.95 + (i % 2 ? 0.25 : 0);
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, h, 0.32), ruinMat);
-      post.position.set(side, -0.1 + h * 0.4, 16.2 + i * 2.1);
-      post.castShadow = true;
-      colosseum.add(post);
-    }
+  // Attic wall segments with warm stadium uplights
+  for (let i = 0; i < bays; i++) {
+    if (!alive[2][i]) continue;
+    const a = (i / bays) * Math.PI * 2;
+    const attic = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.55, 1.25), seatingMat);
+    attic.position.set(Math.cos(a) * (facadeR + 0.62), 8.75, Math.sin(a) * (facadeR + 0.62));
+    attic.rotation.y = -a + Math.PI / 2;
+    attic.castShadow = attic.receiveShadow = true;
+    stadium.add(attic);
   }
 
-  // --- FALLEN RUBBLE BLOCKS ---
-  const rubbleGeo = new THREE.DodecahedronGeometry(0.42, 0);
-  for (let i = 0; i < 42; i++) {
-    const a = random() * Math.PI * 2;
-    const r = 6.3 + random() * 3.8;
-    const block = new THREE.Mesh(rubbleGeo, ruinMat);
-    block.position.set(Math.cos(a) * r, -0.12 + random() * 0.25, Math.sin(a) * r);
-    block.scale.set(0.7 + random() * 1.1, 0.45 + random() * 0.7, 0.7 + random() * 1.0);
-    block.rotation.set(random() * 2, random() * 2, random() * 2);
-    block.castShadow = block.receiveShadow = true;
-    colosseum.add(block);
+  // --- RADIAL STAIRWAYS & STADIUM PROPS ---
+  for (let sIdx = 0; sIdx < 8; sIdx++) {
+    const a = (sIdx / 8) * Math.PI * 2;
+    const stair = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.32, 8.2), stadiumMat);
+    stair.position.set(Math.cos(a) * 12.2, 2.55, Math.sin(a) * 12.2);
+    stair.rotation.y = -a + Math.PI / 2;
+    stair.rotation.x = -0.34;
+    stadium.add(stair);
+  }
+
+  // Podium shields & standards around the chess arena
+  const shieldGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12);
+  const shieldMat = new THREE.MeshPhysicalMaterial({ color: 0x8f3428, metalness: 0.45, roughness: 0.32, clearcoat: 0.5 });
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const shield = new THREE.Mesh(shieldGeo, shieldMat);
+    shield.position.set(Math.cos(a) * 7.22, 0.58, Math.sin(a) * 7.22);
+    shield.rotation.z = Math.PI / 2;
+    shield.rotation.y = -a;
+    stadium.add(shield);
+  }
+
+  // --- INSTANCED MINI SPECTATORS ---
+  let crowd = null;
+  if (showCrowd && seatPositions.length > 0) {
+    const bodyGeo = new THREE.CapsuleGeometry(0.11, 0.22, 3, 5);
+    const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.05 });
+    crowd = new THREE.InstancedMesh(bodyGeo, bodyMat, seatPositions.length);
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    seatPositions.forEach((p, i) => {
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(0, p.rotY, 0);
+      dummy.updateMatrix();
+      crowd.setMatrixAt(i, dummy.matrix);
+      col.setHex(p.color);
+      crowd.setColorAt(i, col);
+    });
+    crowd.instanceMatrix.needsUpdate = true;
+    if (crowd.instanceColor) crowd.instanceColor.needsUpdate = true;
+    stadium.add(crowd);
   }
 
   // --- GREYISH CHESS BOARD WITH SUBTLE STONE SHINE ---
-  arena.ring(s, 5.29, 0.036, 0xb6bcc4, 0.01);
+  arena.ring(s, 5.29, 0.036, 0xb8bec6, 0.01);
   arena.ring(s, 5.42, 0.028, 0x7c828a, -0.05);
 
   const baseTileTex = arena.tileTexture();
@@ -486,24 +412,24 @@ export function buildBattlworld(arena) {
 
   const mats = [
     new THREE.MeshPhysicalMaterial({
-      color: 0xc2c6c4,
+      color: 0xc4c8c6,
       map: texture,
-      bumpMap: stone.bumpMap,
-      bumpScale: 0.05,
-      roughness: 0.48,
-      metalness: 0.14,
-      clearcoat: 0.28,
-      clearcoatRoughness: 0.36,
+      bumpMap: stoneTex.bumpMap,
+      bumpScale: 0.04,
+      roughness: 0.44,
+      metalness: 0.16,
+      clearcoat: 0.34,
+      clearcoatRoughness: 0.32,
     }),
     new THREE.MeshPhysicalMaterial({
-      color: 0x4b515b,
+      color: 0x484e58,
       map: texture,
-      bumpMap: stone.bumpMap,
-      bumpScale: 0.05,
-      roughness: 0.52,
-      metalness: 0.18,
-      clearcoat: 0.32,
-      clearcoatRoughness: 0.34,
+      bumpMap: stoneTex.bumpMap,
+      bumpScale: 0.04,
+      roughness: 0.48,
+      metalness: 0.2,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.3,
     }),
   ];
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
@@ -517,7 +443,7 @@ export function buildBattlworld(arena) {
   for (let i = 0; i < 8; i++) {
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 96;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#e5eaef'; ctx.font = 'bold 54px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e7ecf0'; ctx.font = 'bold 54px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(numerals[i], 48, 48);
     const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
     const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
@@ -528,19 +454,21 @@ export function buildBattlworld(arena) {
     s.add(mark);
   }
 
-  // Four weathered iron/stone braziers with warm point lights
+  // Four corner arena braziers with warm point lights
+  const brazierLights = [];
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + Math.PI / 4;
     const x = 6.35 * Math.cos(a), z = 6.35 * Math.sin(a);
-    arena.cone(s, 0.18, 0.28, 0.55, 0x676660, x, 0.12, z, 8, 0.3);
-    const flame = arena.mesh(s, new THREE.OctahedronGeometry(0.14), new THREE.MeshBasicMaterial({ color: 0xffa64d }));
-    flame.position.set(x, 0.58, z);
+    arena.cone(s, 0.18, 0.3, 0.62, 0x6b6459, x, 0.14, z, 8, 0.3);
+    const flame = arena.mesh(s, new THREE.OctahedronGeometry(0.16), lampMat);
+    flame.position.set(x, 0.68, z);
     flame.name = 'Royal brazier flame';
 
-    const glow = new THREE.PointLight(0xff9b3d, 1.4, 11, 1.6);
-    glow.position.set(x, 0.9, z);
+    const glow = new THREE.PointLight(0xffa445, 2.2, 16, 1.4);
+    glow.position.set(x, 1.15, z);
     s.add(glow);
+    brazierLights.push(glow);
   }
 
-  return { colosseum, courtyard, moat, keyLight, rimLight };
+  return { stadium, plaza, crowd, keyLight, moonRim, brazierLights };
 }
