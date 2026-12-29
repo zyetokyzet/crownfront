@@ -920,6 +920,51 @@ export function royalModel(b,u){
     cyl(body,C.gold,0,.785,0,.134,.138,.044,.84,true,8);gem(body,0,.785,.126,.020,C.gem);
     gem(head,0,.11,.12,.022,C.gem);
   }
+
+  if(u.type==='valiant'){
+    shieldPlate(body,C.armor,0,.955,.118,.24,.235,.046,true);
+    cyl(body,C.armor,0,1.085,0,.095,.105,.048,.92,true,8);
+    cyl(body,C.gold,0,1.11,0,.098,.098,.014,.92,true,8);gem(body,0,.985,.170,.022,C.gem);
+    for(const side of [-1,1]){tubeLine(body,[[side*.12,1.03,.11],[side*.055,.92,.158],[0,.86,.15]],.008,C.gold,true);
+      const pauldron=poly(body,C.armor,side*.205,1.06,0,.128,.098,.118,true);pauldron.rotation.z=side*.24;
+      cyl(body,C.gold,side*.21,1.025,0,.11,.12,.024,.95,true,8);
+      poly(body,C.fur,side*.14,1.085,-.08,.115,.085,.095);
+      const cheek=box(head,C.armor,side*.098,-.018,.042,.026,.115,.068,true);cheek.rotation.z=side*.10;
+      for(let w=0;w<3;w++){const wing=cone(head,C.hairLight,side*(.128+w*.012),.14+w*.036,-.02,.024,.15-w*.022,4,true);wing.rotation.z=-side*(.52+w*.16);wing.rotation.x=-.28;}
+    }
+    const mantle=cone(body,C.fur,0,.98,-.10,.26,.34,8,false);mantle.scale.z=.48;
+    tubeLine(body,Array.from({length:9},(_,i)=>{const t=i/8;return[-.17+t*.34,1.06-Math.sin(t*Math.PI)*.055,-.155-Math.sin(t*Math.PI)*.025]}),.01,C.gold,true);
+    cape.scale.set(1.22,1.08,1.12);
+    shieldPlate(body,C.navy,0,.57,.118,.11,.31,.018,false);
+    const gs=group(handAnchors[0],-.025,-.02,.04);gs.rotation.z=.08;gs.rotation.x=.06;
+    cyl(gs,0x5e3c24,0,.04,0,.018,.018,.22,1,false,6);box(gs,C.gold,0,-.06,0,.28,.032,.042,true);
+    cyl(gs,0xc8d4e0,0,-.46,0,.048,.014,.76,.28,true,6);
+  }
+  if(u.type==='vesper'){
+    const robe=(v,a)=>{const r=.134+.175*v,fold=1+.045*v*Math.cos(a*10);return[Math.sin(a)*r*fold,.74-.58*v,Math.cos(a)*r*.82*fold]};
+    surface(body,robe,0,1,.42,Math.PI*2-.42,C.navy,5,10);
+    for(const side of [-1,1]){shieldPlate(body,C.blue,side*.085,.54,.118,.075,.42,.016,false);tubeLine(body,[[side*.085,.44,.132],[side*.085,.36,.132]],.006,C.gold,true);
+      const braid=cone(head,C.hairLight,side*.105,-.16,.018,.038,.42,5,false);braid.rotation.x=Math.PI;
+      box(head,C.fur,side*.098,-.20,.058,.038,.44,.012,false);
+    }
+    const capelet=cone(body,C.fur,0,1.015,0,.275,.21,10,false);capelet.scale.z=.82;
+    cyl(head,C.gold,0,.135,0,.122,.116,.042,.95,true,8);
+    const mitre=cone(head,C.navy,0,.265,.028,.122,.26,4,false);mitre.rotation.y=Math.PI/4;mitre.scale.z=.65;
+    const tome=group(body,0,.89,.175);tome.rotation.x=-.35;tome.rotation.z=.18;
+    box(tome,C.gold,0,0,0,.17,.22,.052,true);box(tome,C.fur,0,0,.008,.15,.20,.056,false);gem(tome,0,0,.038,.024,C.gem);
+  }
+  if(u.type==='citadel'){
+    shieldPlate(body,C.armor,0,.955,.118,.245,.235,.048,true);gem(body,0,.98,.172,.024,C.gem);
+    for(const side of [-1,1]){cyl(body,C.armor,side*.225,1.07,0,.118,.128,.165,1,true,8);
+      for(let m=0;m<5;m++){const a=m*Math.PI*2/5;box(body,C.armor,side*.225+Math.sin(a)*.102,1.168,Math.cos(a)*.102,.042,.048,.042,true);}
+      box(body,C.deep,side*.225,1.06,.118,.028,.055,.018,true);cyl(body,C.gold,side*.225,.995,0,.128,.132,.022,1,true,8);
+    }
+    const beard=cone(head,C.hair,0,-.095,.072,.085,.13,6,false);beard.rotation.x=Math.PI;
+    cyl(head,C.armor,0,.10,-.01,.118,.116,.095,.96,true,8);cyl(head,C.gold,0,.155,0,.120,.114,.042,.95,true,8);
+    const hb=group(handAnchors[0],-.035,0,.045);hb.rotation.z=.05;cyl(hb,0x6e4b2e,0,.12,0,.018,.020,1.52,1,false,8);
+    for(const side of [-1,1]){const blade=shieldPlate(hb,0xc8d4e0,side*.14,.74,0,.22,.32,.022,true);blade.rotation.z=side*.15;}
+  }
+
   for(const g of groups)batchRoyal(b,g,u.type);
 
   // Board pedestal ring
@@ -986,7 +1031,7 @@ function batchRoyal(b,g,type){
 export function idleRoyal(root,t,weight=1){
   const rates={king:.76,queen:1.08,warqueen:.78,oraclequeen:.90,vanguard:1.35,phantom:.85,bastion:.58,siege:.72,bulwark:.50,duskstep:1.55,mirage:1.12,
     light:.86,dark:.78,shield:.82,sapper:1.6,squire:1.2,runner:1.95,medic:.92,guard:.66,striker:1.45,herald:1.08,
-    breaker:1.2,oracle:.82,ember:1.3,lancer:1.4,trickster:1.15,archer:1.05,alchemist:1.5};
+    breaker:1.2,valiant:1.25,vesper:.88,citadel:.60,oracle:.82,ember:1.3,lancer:1.4,trickster:1.15,archer:1.05,alchemist:1.5};
   const p=root.userData.parts,phase=t*.001*(rates[root.userData.type]||1);
   const wave=Math.sin(phase*2),breath=Math.sin(phase*1.4);
   const flourish=Math.pow(Math.max(0,Math.sin(phase*.82)),9)*weight;

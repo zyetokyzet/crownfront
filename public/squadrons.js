@@ -1,6 +1,6 @@
 export const SQUADRONS={
   equinox:{name:'The Equinox',members:['solstice','bulwark','mirage','duskstep','pyrequeen','tempest','flux']},
-  crown:{name:'Crown Vanguard',members:['queen','warqueen','vanguard','lancer','shield','guard','squire']},
+  crown:{name:'Crown Vanguard',members:['warqueen','vanguard','lancer','shield','guard','squire']},
   frost:{name:'Frost Court',members:['oraclequeen','siege','phantom','light','herald']},
   iron:{name:'Iron Legion',members:['bastion','breaker','sapper','striker','runner']},
   veil:{name:'Veil Covenant',members:['dark','oracle','ember','trickster','medic','archer','alchemist']},
