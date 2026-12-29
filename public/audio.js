@@ -32,6 +32,8 @@ export class CrownfrontAudio{
   }
   setVisible(visible){
     this.hidden=!visible;
+    if(this.ambienceGain)this.ambienceGain.gain.setValueAtTime(this.hidden?0:Number(this.settings.sfxVolume??65)/100*.32,this.context.currentTime);
+    if(this.sfxGain)this.sfxGain.gain.setValueAtTime(this.hidden?0:Number(this.settings.sfxVolume??65)/100*.26,this.context.currentTime);
     if(this.hidden){
       this.media.music.pause();
       if(this.context?.state==='running')this.context.suspend().catch(()=>{});
@@ -50,9 +52,9 @@ export class CrownfrontAudio{
     const now=this.context.currentTime;
     const music=Math.max(0,Math.min(100,Number(settings.musicVolume??30)))/100;
     const sfx=Math.max(0,Math.min(100,Number(settings.sfxVolume??65)))/100;
-    if(this.ambienceGain)this.ambienceGain.gain.setTargetAtTime(sfx*.32,now,.08);
+    if(this.ambienceGain)this.ambienceGain.gain.setTargetAtTime(this.hidden?0:sfx*.32,now,.08);
     this.musicGain.gain.setTargetAtTime(music*.12,now,.08);
-    this.sfxGain.gain.setTargetAtTime(sfx*.26,now,.04);
+    this.sfxGain.gain.setTargetAtTime(this.hidden?0:sfx*.26,now,.04);
     if(this.media.music){this.media.music.volume=this.battleWanted?0:music*.18;if(music===0||this.hidden||!this.started)this.media.music.pause();else if(this.context.state==='running')this.media.music.play().catch(()=>{});}
     if(this.media.battle)this.media.battle.volume=sfx;
     if(music===0&&this.timer){clearInterval(this.timer);this.timer=null;}
@@ -123,7 +125,7 @@ export class CrownfrontAudio{
     }
     const source=c.createBufferSource(), filter=c.createBiquadFilter(), gain=c.createGain();
     source.buffer=buffer;source.loop=true;filter.type='lowpass';filter.frequency.value=520;
-    gain.gain.value=Number(this.settings.sfxVolume??65)/100*.32;
+    gain.gain.value=this.hidden?0:Number(this.settings.sfxVolume??65)/100*.32;
     source.connect(filter);filter.connect(gain);gain.connect(c.destination);source.start();
     this.ambience=source;this.ambienceGain=gain;
   }

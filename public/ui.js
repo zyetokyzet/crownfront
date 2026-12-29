@@ -765,9 +765,12 @@ app.addEventListener('change',e=>{
     hub.compareOutfits=values;saveHub(hub);setup();return;
   }
 });
-document.addEventListener('visibilitychange',()=>audio.setVisible(!document.hidden));
+const syncAudioFocus=()=>audio.setVisible(!document.hidden&&document.hasFocus());
+document.addEventListener('visibilitychange',syncAudioFocus);
+window.addEventListener('blur',()=>audio.setVisible(false));
+window.addEventListener('focus',syncAudioFocus);
 window.addEventListener('pagehide',()=>audio.setVisible(false));
-window.addEventListener('pageshow',()=>audio.setVisible(!document.hidden));
+window.addEventListener('pageshow',syncAudioFocus);
 document.querySelector('#startGame').addEventListener('click',()=>{
   audio.begin();audio.play('click');
   document.querySelector('#startScreen').remove();
