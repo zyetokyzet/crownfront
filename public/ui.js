@@ -6,7 +6,7 @@ import {SHOP_CATALOG,STARTER_PIECES,TEMP_GEM_GRANT,renderShop} from './shop.js';
 import {entranceActive,playEntrance} from './entrance.js';
 import {MATCH_KEY,encodeMatch,decodeMatch} from './match-save.js';
 import {audio} from './audio.js';
-import {HUB_KEY,readHub,saveHub,renderHubPage} from './feature-pages.js';
+import {HUB_KEY,DEFAULT_HUB,readHub,saveHub,renderHubPage} from './feature-pages.js';
 const app=document.querySelector('#app');
 const shapes={
   king:'<path d="M27 10h10v5h5v6h-5v8l8-3 5 7-8 16H22l-8-16 5-7 8 3v-8h-5v-6h5z"/>',
@@ -298,7 +298,21 @@ document.addEventListener('keydown',e=>{
   }else return;
   e.preventDefault();swapPick=null;swapOut=null;renderBattle();
 });
+let homeArena=null;
+function mountHomeMap(){
+  const home=app.querySelector('.hub-home');if(!home)return;
+  const host=document.createElement('div');host.className='home-map-scene';home.prepend(host);
+  const toggle=document.createElement('button');toggle.className='quiet home-map-toggle';toggle.textContent='View map';toggle.setAttribute('aria-pressed','false');home.append(toggle);
+  toggle.onclick=()=>{
+    const open=home.classList.toggle('viewing-map');toggle.textContent=open?'Return to menu':'View map';toggle.setAttribute('aria-pressed',String(open));
+  };
+  import('./scene.js').then(({ArenaScene})=>{
+    if(!host.isConnected)return;
+    try{homeArena=new ArenaScene({select:()=>{},hover:()=>{},hide:()=>{}});homeArena.mount(host);}catch{host.remove();toggle.hidden=true;}
+  }).catch(()=>{host.remove();toggle.hidden=true;});
+}
 function setup(){
+  if(homeArena){homeArena.dispose();homeArena=null;}
   document.querySelector('.winner-reveal')?.remove();
   if(stage!=='battle')audio.stopBattle();
   clearTimeout(timer);if(!(stage==='settings'&&game&&paused))game=null;hideTip();
@@ -319,10 +333,14 @@ function setup(){
   }
   else app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,outfit:kingOutfit,ownedPieces,ownedOutfits,arenaPrompt});
   if(stage==='settings'){
+    const panels=app.querySelectorAll('.settings-columns .hub-panel');
+    panels[0]?.insertAdjacentHTML('beforeend','<button class="quiet" data-reset-settings="audio">Reset audio</button>');
+    panels[1]?.insertAdjacentHTML('beforeend','<button class="quiet" data-reset-settings="presentation">Reset presentation</button>');
     const panel=app.querySelector('.settings-note');
     if(panel)panel.innerHTML='<span class="eyebrow">INPUT</span><h2>Battle shortcuts</h2>'+bindingControls()+'<p>Escape always pauses the battle.</p>'+(game&&paused?'<button class="primary" data-hub="resume">Return to battle</button>':'');
   }
   presentScreen(stage==='squad'?'squad:'+group:stage);
+  if(stage==='menu')mountHomeMap();
   if(stage==='king'||stage==='squad')mountPreview();
 }
 function showLoadingTransition(){
@@ -595,6 +613,15 @@ function activateSkillMode(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   audio.unlock();audio.play('click');
+  if(b.dataset.resetSettings){
+    const fields=b.dataset.resetSettings==='audio'?['musicVolume','sfxVolume']:['animationSpeed','cameraSensitivity','reducedMotion'];
+    for(const key of fields)hub.settings[key]=DEFAULT_HUB.settings[key];
+    saveHub(hub);audio.applySettings(hub.settings);
+    document.documentElement.dataset.reducedMotion=String(hub.settings.reducedMotion);
+    document.documentElement.style.setProperty('--screen-enter-duration',`${Math.round(360*100/hub.settings.animationSpeed)}ms`);
+    document.documentElement.style.setProperty('--interaction-duration',`${Math.round(150*100/hub.settings.animationSpeed)}ms`);
+    setup();return;
+  }
   if(b.hasAttribute('data-reset-keys')){saveBindings(defaults);setup();return;}
   if(b.dataset.hub){
     const action=b.dataset.hub;
