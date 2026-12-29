@@ -9,19 +9,17 @@ export class CharacterPreview {
     this.builder=Object.create(ArenaScene.prototype);
     this.builder.materials=new Map();this.builder.geometries=new Map();
     this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.renderer.toneMapping=THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure=1.0;
-    this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled=false;
     this.canvas=this.renderer.domElement;this.canvas.className='preview-canvas';
     this.canvas.setAttribute('aria-label','3D character preview. Drag horizontally and vertically to orbit.');
     this.scene=new THREE.Scene();this.camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,30);
     this.elevation=.22;this.targetElevation=.22;this.updateCamera();
     this.scene.add(new THREE.HemisphereLight(0xffe9d1,0x526b99,1.55));
-    const key=new THREE.DirectionalLight(0xffe3bf,2.8);key.position.set(2,4,3);key.castShadow=true;
-    key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;key.shadow.normalBias=.015;
-    Object.assign(key.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.1,far:12});this.scene.add(key);
+    const key=new THREE.DirectionalLight(0xffe3bf,2.8);key.position.set(2,4,3);this.scene.add(key);
     const rim=new THREE.DirectionalLight(0x91baff,2.1);rim.position.set(-3,2,-3);this.scene.add(rim);
     this.turntable=new THREE.Group();this.scene.add(this.turntable);
     const b=this.builder;
@@ -84,6 +82,7 @@ export class CharacterPreview {
   }
   animate(t){
     if(!this.running)return;
+    if(document.hidden){this.frame=requestAnimationFrame(n=>this.animate(n));return;}
     const dt=Math.min(50,t-(this.previous||t));this.previous=t;
     if(this.auto&&!this.motionPreference.matches){
       this.direction??=1;this.targetAngle+=this.direction*dt*.00035;
@@ -96,7 +95,7 @@ export class CharacterPreview {
     this.turntable.rotation.y=this.angle;
     if(this.model)idleAnime(this.model,t,this.motionPreference.matches?0:1);
     this.renderer.render(this.scene,this.camera);
-    this.frame=requestAnimationFrame(n=>this.animate(n));
+    setTimeout(()=>{this.frame=requestAnimationFrame(n=>this.animate(n));},33);
   }
   releaseModel(){
     if(!this.model)return;

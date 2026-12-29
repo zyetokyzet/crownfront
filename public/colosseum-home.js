@@ -3,6 +3,8 @@ import * as THREE from './vendor/three.module.js';
 
 export function mountSelectionBackdrop(host){
   const arena=new ArenaScene({hide(){},hover(){},select(){}});
+  // Decorative backdrops share the full battle scene; keep their render cost bounded.
+  arena.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1));
   const {stadium,plaza,arenaFloor}=arena.battlworld;
   // Rounded stone openings over the stadium's existing upper bays.
   const archMaterial=stadium.children.find(o=>o.isMesh&&o.geometry?.type==='BoxGeometry')?.material||arena.mat(0x998675);
@@ -49,7 +51,7 @@ export function mountColosseum(host){
   arena.cameraDistance=17;
   arena.elevation=.52;
   arena.updateTimeOfDay();
-  let angle=.38,frame=0,previous=0,drag=false;
+  let angle=.38,frame=0,previous=0,drag=false,lastRender=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function resize(){
     const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
@@ -63,6 +65,9 @@ export function mountColosseum(host){
   for(const event of ['pointerup','pointercancel','lostpointercapture'])
     arena.canvas.addEventListener(event,()=>{drag=false;angle=arena.angle;});
   function draw(t){
+    if(document.hidden){frame=requestAnimationFrame(draw);return;}
+    if(!drag&&t-lastRender<50){frame=requestAnimationFrame(draw);return;}
+    lastRender=t;
     if(previous&&!drag&&!reduced)angle+=Math.min(t-previous,50)*.000035;
     previous=t;
     if(drag)angle=arena.angle;

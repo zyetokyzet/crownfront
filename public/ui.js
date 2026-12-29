@@ -44,6 +44,7 @@ ownedPieces=ROSTER.filter(t=>ownedPieces.includes(t));
 let ownedOutfits=loadSaved('crownfront.ownedOutfits.v1');
 if(!Array.isArray(ownedOutfits)){ownedOutfits=['crown-regalia'];save('crownfront.ownedOutfits.v1',ownedOutfits);}
 let gems=loadSaved('crownfront.gems.v1');if(!Number.isFinite(gems)){gems=1200;save('crownfront.gems.v1',gems);}
+let shopFocus='piece:pyrequeen';
 function loadRoster(){try{const v=JSON.parse(localStorage.getItem('crownfront.roster.v1'));if(Array.isArray(v))return ROSTER.filter(t=>v.includes(t)&&ownedPieces.includes(t)).slice(0,15);}catch{}return STARTER_PIECES;}
 let picks=loadRoster(), game=null, mode='move', swapPick=null, swapOut=null, timer=null;
 let view='3d', arena=null, sceneLoading=null;
@@ -370,8 +371,9 @@ function setup(){
     const selected=selectedType(group);
     if(!GROUPS[group][1].includes(previewType)||(!picks.includes(previewType)&&picks.includes(selected)))previewType=selected;
   }
+  if(stage==='roster')previewType=['king',...ROSTER].includes(hub.rosterFocus)?hub.rosterFocus:'king';
   if(arena){arena.dispose();arena=null;}
-  if(stage==='shop')app.innerHTML=renderShop({gems,ownedPieces,ownedOutfits,equipped:kingOutfit});
+  if(stage==='shop')app.innerHTML=renderShop({gems,ownedPieces,ownedOutfits,equipped:kingOutfit,focusId:shopFocus});
   else if(['menu','settings','roster','formation','challenges','codex','records','credits','tutorial'].includes(stage)){
     const context={hub,ownedPieces,picks,ownedOutfits,kingOutfit,gems,stats,records:hub.records.matches,savedMatch:!!decodeMatch(localStorage.getItem(MATCH_KEY)),rosterCount:ownedPieces.length+1,pausedGame:!!(game&&paused)};
     app.innerHTML=renderHubPage(stage,context);
@@ -391,7 +393,12 @@ function setup(){
     host.setAttribute('aria-label','Rotating colosseum view');app.querySelector('.royal-home').prepend(host);
     try{homeArena=mountColosseum(host);}catch{host.remove();}
   }
-  if(stage==='king'||stage==='squad'){
+  if(['settings','roster','formation','challenges','codex','records','credits','tutorial','shop'].includes(stage)){
+    const host=document.createElement('div');host.className='page-arena-backdrop';host.setAttribute('aria-hidden','true');app.prepend(host);
+    try{homeArena=mountColosseum(host);}catch{host.remove();}
+    app.querySelector(stage==='shop'?'.shop-screen':'.hub-screen')?.classList.add('royal-page');
+  }
+  if(stage==='king'||stage==='squad'||stage==='roster'){
     if(stage==='squad'){
       const tabs=app.querySelector('.class-tabs'),panel=app.querySelector('.customization');
       if(tabs&&panel)panel.prepend(tabs);
@@ -674,8 +681,15 @@ function activateSkillMode(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   audio.unlock();audio.play('click');
+  if(b.dataset.shopFocus){shopFocus=b.dataset.shopFocus;setup();return;}
+  if(b.dataset.codexUnit){hub.codexFocus=b.dataset.codexUnit;saveHub(hub);setup();return;}
+  if(b.dataset.rosterFilter){
+    const groupKey=b.dataset.rosterFilter;
+    app.querySelectorAll('.hub-unit-card').forEach(card=>{const type=card.dataset.unitType;card.hidden=groupKey!=='all'&&!GROUPS[groupKey]?.[1].includes(type);});
+    app.querySelectorAll('[data-roster-filter]').forEach(filter=>filter.classList.toggle('active',filter===b));return;
+  }
   if(b.dataset.compareUnit){
-    const type=b.dataset.compareUnit;
+    const type=b.dataset.compareUnit;hub.rosterFocus=type;
     let values=[...(hub.compareUnits||[])];
     if(values.includes(type))values=values.filter(t=>t!==type);
     else {if(values.length>=2)values.shift();values.push(type);}
@@ -886,6 +900,11 @@ app.addEventListener('change',e=>{
     else values=values.filter(t=>t!==input.dataset.compareOutfit);
     hub.compareOutfits=values;saveHub(hub);setup();return;
   }
+});
+app.addEventListener('input',e=>{
+  const input=e.target.closest('[data-codex-search]');if(!input)return;
+  const query=input.value.trim().toLowerCase();
+  app.querySelectorAll('.codex-piece-list [data-codex-label]').forEach(item=>{item.hidden=query!==''&&!item.dataset.codexLabel.includes(query);});
 });
 const syncAudioFocus=()=>audio.setVisible(!document.hidden&&document.hasFocus());
 document.addEventListener('visibilitychange',syncAudioFocus);
