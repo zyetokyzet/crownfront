@@ -187,6 +187,8 @@ export function buildBattlworld(arena) {
   keyLight.shadow.camera.top = bound;
   keyLight.shadow.camera.bottom = -bound;
   keyLight.shadow.bias = -0.0004;
+  keyLight.shadow.normalBias = 0.025;
+  keyLight.shadow.camera.updateProjectionMatrix();
   s.add(keyLight);
 
   const moonRim = new THREE.DirectionalLight(0x6d93c4, 0.55);
@@ -255,10 +257,10 @@ export function buildBattlworld(arena) {
 
   // Solid podium wall + coping ledge around the chess floor
   const podiumWall = new THREE.Mesh(
-    new THREE.CylinderGeometry(7.65, 7.85, 1.35, 64),
+    new THREE.CylinderGeometry(7.65, 7.85, 0.48, 64, 1, true),
     stadiumMat
   );
-  podiumWall.position.set(0, 0.08, 0);
+  podiumWall.position.set(0, -0.13, 0);
   podiumWall.castShadow = podiumWall.receiveShadow = true;
   stadium.add(podiumWall);
 
@@ -267,7 +269,7 @@ export function buildBattlworld(arena) {
     stadiumMat
   );
   podiumCap.rotation.x = Math.PI / 2;
-  podiumCap.position.set(0, 0.76, 0);
+  podiumCap.position.set(0, 0.13, 0);
   podiumCap.castShadow = podiumCap.receiveShadow = true;
   stadium.add(podiumCap);
 
@@ -424,6 +426,18 @@ export function buildBattlworld(arena) {
   // --- GREYISH CHESS BOARD WITH SUBTLE STONE SHINE ---
   arena.ring(s, 5.29, 0.036, 0xb8bec6, 0.01);
   arena.ring(s, 5.42, 0.028, 0x7c828a, -0.05);
+
+  // A soft contact shadow seats the chess floor on the stone podium.
+  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=256;
+  const shadowCtx=shadowCanvas.getContext('2d'),shadowGradient=shadowCtx.createRadialGradient(128,128,76,128,128,128);
+  shadowGradient.addColorStop(0,'rgba(12,15,24,0)');shadowGradient.addColorStop(.56,'rgba(12,15,24,.44)');shadowGradient.addColorStop(1,'rgba(12,15,24,0)');
+  shadowCtx.fillStyle=shadowGradient;shadowCtx.fillRect(0,0,256,256);
+  const contact=new THREE.Mesh(new THREE.PlaneGeometry(15.2,15.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));
+  contact.rotation.x=-Math.PI/2;contact.position.y=-.043;s.add(contact);
+  // Warm and cool reflected light give the polished tiles readable highlights.
+  for(const [color,x,z,intensity] of [[0xffdf9c,-3,2,32],[0x9ccaff,3,-2,24]]){
+    const shine=new THREE.PointLight(color,intensity,20,2);shine.position.set(x,6,z);s.add(shine);
+  }
 
   const baseTileTex = arena.tileTexture();
   const texture = makeGreyBoardTexture(baseTileTex);

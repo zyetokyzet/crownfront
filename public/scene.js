@@ -29,7 +29,7 @@ export class ArenaScene {
     const sun=new THREE.DirectionalLight(0xffe3bd,2.7);
     sun.position.set(-4,11,6);sun.castShadow=true;
     sun.shadow.mapSize.set(1024,1024);
-    Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:35});
+    Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:40});sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.bias=-.0005;sun.shadow.normalBias=.018;this.scene.add(sun);this.dayLight=sun;
     const rim=new THREE.DirectionalLight(0x91bbff,1.7);rim.position.set(4,5,-7);this.scene.add(rim);
     this.buildCelestial();
@@ -170,7 +170,7 @@ export class ArenaScene {
     c.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.75,Math.min(1.6,this.zoom+e.deltaY*.001));this.resize();this.callbacks.hide();},{passive:false});
   }
   updateCamera(){
-    const r=25,a=this.angle,e=this.elevation;
+    const r=19,a=this.angle,e=this.elevation;
     this.camera.position.set(r*Math.sin(a)*Math.cos(e),r*Math.sin(e),r*Math.cos(a)*Math.cos(e));
     this.camera.lookAt(0,0,0);this.camera.updateMatrixWorld();
   }
@@ -328,9 +328,9 @@ export class ArenaScene {
     const sky=new THREE.Color(0x101c3c).lerp(new THREE.Color(0x90c9ed),sun).lerp(new THREE.Color(0xf2a978),Math.min(.45,twilight*.45));
     this.scene.background.copy(sky);
     this.scene.fog.color.copy(sky);this.scene.fog.near=64;this.scene.fog.far=185;
-    this.dayLight.intensity=.35+sun*2.35;
+    this.dayLight.intensity=1.15+sun*1.55;
     this.dayLight.color.setRGB(1,.72+.23*sun,.58+.38*sun);
-    this.skyLight.intensity=.55+sun*1.12;
+    this.skyLight.intensity=1.15+sun*.65;
     this.skyLight.color.setRGB(.48+.50*sun,.56+.36*sun,.82+.15*sun);
     this.celestial?.update(hour);
     if(this.canvas.parentElement)this.canvas.parentElement.dataset.timeOfDay=night>.68?'night':sun<.35?'dusk':'day';
