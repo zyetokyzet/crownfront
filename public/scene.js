@@ -170,7 +170,7 @@ export class ArenaScene {
     c.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.75,Math.min(1.6,this.zoom+e.deltaY*.001));this.resize();this.callbacks.hide();},{passive:false});
   }
   updateCamera(){
-    const r=19,a=this.angle,e=this.elevation;
+    const r=this.cameraDistance??19,a=this.angle,e=this.elevation;
     this.camera.position.set(r*Math.sin(a)*Math.cos(e),r*Math.sin(e),r*Math.cos(a)*Math.cos(e));
     this.camera.lookAt(0,0,0);this.camera.updateMatrixWorld();
   }
@@ -269,6 +269,9 @@ export class ArenaScene {
   animate(t){
     if(!this.running)return;
     const dt=Math.min(.05,(t-(this.previous||t))/1000);this.previous=t;
+    if(this.autoOrbit&&!this.orbitInteracting&&t-(this.lastOrbitInteraction??-Infinity)>5000){
+      this.angle+=dt*.075;this.updateCamera();
+    }
     for(const item of this.units.values()){
       const root=item.root;item.travel.lerp(item.dest,1-Math.exp(-dt*12));root.position.copy(item.travel);
       if(item.teleport){

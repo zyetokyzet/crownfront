@@ -298,9 +298,11 @@ document.addEventListener('keydown',e=>{
   }else return;
   e.preventDefault();swapPick=null;swapOut=null;renderBattle();
 });
-let homeArena=null;
+let homeArena=null,homeArenaEvents=new AbortController();
 function mountHomeMap(){
   const home=app.querySelector('.hub-home');if(!home)return;
+  const sizeMap=()=>document.documentElement.style.setProperty('--map-top',document.querySelector('.topbar').getBoundingClientRect().bottom+'px');
+  sizeMap();window.addEventListener('resize',sizeMap,{signal:homeArenaEvents.signal});
   const host=document.createElement('div');host.className='home-map-scene';home.prepend(host);
   const toggle=document.createElement('button');toggle.className='quiet home-map-toggle';toggle.textContent='View map';toggle.setAttribute('aria-pressed','false');home.append(toggle);
   toggle.onclick=()=>{
@@ -308,10 +310,23 @@ function mountHomeMap(){
   };
   import('./scene.js').then(({ArenaScene})=>{
     if(!host.isConnected)return;
-    try{homeArena=new ArenaScene({select:()=>{},hover:()=>{},hide:()=>{}});homeArena.mount(host);}catch{host.remove();toggle.hidden=true;}
+    try{
+      homeArena=new ArenaScene({select:()=>{},hover:()=>{},hide:()=>{}});
+      homeArena.cameraDistance=42;homeArena.angle=.38;homeArena.elevation=.57;
+      homeArena.autoOrbit=!hub.settings.reducedMotion;
+      const preview=homeArena,interact=()=>{preview.lastOrbitInteraction=performance.now();};
+      host.addEventListener('pointerdown',()=>{interact();preview.orbitInteracting=true;});
+      const release=()=>{preview.orbitInteracting=false;interact();};
+      window.addEventListener('pointerup',release,{signal:homeArenaEvents.signal});
+      window.addEventListener('pointercancel',release,{signal:homeArenaEvents.signal});
+      host.addEventListener('wheel',interact,{passive:true});
+      home.addEventListener('pointerdown',interact);
+      homeArena.mount(host);
+    }catch{host.remove();toggle.hidden=true;}
   }).catch(()=>{host.remove();toggle.hidden=true;});
 }
 function setup(){
+  homeArenaEvents.abort();homeArenaEvents=new AbortController();
   if(homeArena){homeArena.dispose();homeArena=null;}
   document.querySelector('.winner-reveal')?.remove();
   if(stage!=='battle')audio.stopBattle();
