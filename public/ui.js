@@ -6,8 +6,8 @@ import {SHOP_CATALOG,STARTER_PIECES,TEMP_GEM_GRANT,renderShop} from './shop.js';
 import {entranceActive,playEntrance} from './entrance.js';
 import {MATCH_KEY,encodeMatch,decodeMatch} from './match-save.js';
 import {audio} from './audio.js';
-import {mountSquadronFilter} from './squadrons.js';
-import {HUB_KEY,DEFAULT_HUB,readHub,saveHub,renderHubPage} from './feature-pages.js';
+import {mountSquadronFilter} from './squadrons.js?v=card-select';
+import {HUB_KEY,DEFAULT_HUB,readHub,saveHub,renderHubPage} from './feature-pages.js?v=card-select';
 const app=document.querySelector('#app');
 const shapes={
   king:'<path d="M27 10h10v5h5v6h-5v8l8-3 5 7-8 16H22l-8-16 5-7 8 3v-8h-5v-6h5z"/>',
@@ -630,6 +630,14 @@ function activateSkillMode(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   audio.unlock();audio.play('click');
+  if(b.dataset.compareUnit){
+    const type=b.dataset.compareUnit;
+    let values=[...(hub.compareUnits||[])];
+    if(values.includes(type))values=values.filter(t=>t!==type);
+    else {if(values.length>=2)values.shift();values.push(type);}
+    hub.compareUnits=values;saveHub(hub);setup();
+    app.querySelector(`[data-compare-unit="${type}"]`)?.focus({preventScroll:true});return;
+  }
   if(b.dataset.resetSettings){
     const fields=b.dataset.resetSettings==='audio'?['musicVolume','sfxVolume']:['animationSpeed','cameraSensitivity','reducedMotion'];
     for(const key of fields)hub.settings[key]=DEFAULT_HUB.settings[key];

@@ -42,3 +42,12 @@
 .squadron-filter [role=status]{color:#aebaca;font-size:11px}
 .squadron-badge{display:block;color:#d6b875;font-size:10px;letter-spacing:.04em;margin-top:3px}
 [data-squad-piece][hidden],.shop-item[hidden]{display:none!important}
+
+/* The entire owned unit card is the comparison control. */
+.hub-unit-card { position: relative; }
+.unit-card-select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; border-radius: inherit; cursor: pointer; }
+.unit-card-select:disabled { opacity: 1; cursor: default; }
+.unit-card-select:focus-visible { outline: 2px solid #e8c77d; outline-offset: -3px; }
+.hub-unit-card:has(.unit-card-select:not(:disabled)):hover, .hub-unit-card.is-compared { border-color: #d6b46f; }
+.hub-unit-card.is-compared { box-shadow: inset 0 0 0 1px #d6b46f; }
+.hub-unit-card.is-compared .hub-unit-title h3 { color: #f1d491; }

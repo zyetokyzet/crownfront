@@ -12,7 +12,7 @@ const selected={};
 export function mountSquadronFilter(root,screen){
   const selectors=screen==='roster'?'.hub-unit-card':screen==='shop'?'.shop-item':'.class-members .roster-card';
   for(const el of root.querySelectorAll(selectors)){
-    const type=screen==='roster'?el.querySelector('[data-compare]')?.dataset.compare
+    const type=screen==='roster'?el.dataset.unitType
       :screen==='shop'?el.querySelector('[data-buy-item]')?.dataset.buyItem.replace(/^piece:/,'')
       :el.dataset.togglePiece;
     if(!type||!squadronOf(type))continue;
