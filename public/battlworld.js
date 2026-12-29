@@ -98,7 +98,6 @@ function makeTravertineTextures(baseHex = '#a8967c', darkStreakAlpha = 0.34) {
     }
   }
 
-  // Soot / weather streaks like the night Colosseum
   for (let i = 0; i < 90; i++) {
     const sx = hash2(i, 1, 919) * size;
     const w = 3 + hash2(i, 2, 919) * 14;
@@ -154,13 +153,23 @@ function makeGreyBoardTexture(baseTex) {
   return tex;
 }
 
+function makeAnnularDeckGeometry(innerR, outerR, segs = 64) {
+  const shape = new THREE.Shape();
+  shape.absarc(0, 0, outerR, 0, Math.PI * 2, false);
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, innerR, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+  const geo = new THREE.ShapeGeometry(shape, segs);
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+
 export function buildBattlworld(arena) {
   const s = arena.scene;
   const showCrowd = true;
   let seed = 731;
   const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
-  // --- NIGHT STADIUM LIGHTING & SHADOWS ---
   if (arena.renderer && arena.renderer.shadowMap) {
     arena.renderer.shadowMap.enabled = true;
     arena.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -219,10 +228,10 @@ export function buildBattlworld(arena) {
   stadium.name = 'Colosseum Stadium';
   s.add(stadium);
 
-  // --- OUTER PLAZA & ARENA FLOOR ---
+  // --- OUTER PLAZA & SOLID ARENA BASE ---
   const plaza = arena.mesh(
     s,
-    new THREE.CircleGeometry(46, 64),
+    new THREE.CircleGeometry(56, 64),
     new THREE.MeshStandardMaterial({
       color: 0x2a2724,
       map: darkStoneTex.map,
@@ -238,55 +247,64 @@ export function buildBattlworld(arena) {
 
   const arenaFloor = arena.mesh(
     s,
-    new THREE.CylinderGeometry(8.2, 8.6, 0.75, 64),
+    new THREE.CylinderGeometry(7.6, 8.2, 0.76, 64),
     seatingMat
   );
   arenaFloor.position.set(0, -0.44, 0);
   arenaFloor.receiveShadow = true;
 
-  // Podium wall around the board with arched portals
+  // Solid podium wall + coping ledge around the chess floor
   const podiumWall = new THREE.Mesh(
-    new THREE.CylinderGeometry(7.35, 7.55, 1.35, 48, 1, true),
+    new THREE.CylinderGeometry(7.65, 7.85, 1.35, 64),
     stadiumMat
   );
-  podiumWall.position.set(0, 0.32, 0);
-  podiumWall.material.side = THREE.DoubleSide;
+  podiumWall.position.set(0, 0.08, 0);
   podiumWall.castShadow = podiumWall.receiveShadow = true;
   stadium.add(podiumWall);
 
-  // --- STEPPED STADIUM SEATING BOWL (CAVEA) ---
-  const seatRows = 7;
+  const podiumCap = new THREE.Mesh(
+    new THREE.TorusGeometry(7.65, 0.22, 10, 64),
+    stadiumMat
+  );
+  podiumCap.rotation.x = Math.PI / 2;
+  podiumCap.position.set(0, 0.76, 0);
+  podiumCap.castShadow = podiumCap.receiveShadow = true;
+  stadium.add(podiumCap);
+
+  // --- SOLID STEPPED STADIUM SEATING BOWL (NO SEE-THROUGH GAPS) ---
+  const seatRows = 8;
   const seatPositions = [];
   for (let r = 0; r < seatRows; r++) {
-    const rad = 8.4 + r * 1.15;
-    const y = 0.45 + r * 0.68;
-    const tierRing = new THREE.Mesh(
-      new THREE.CylinderGeometry(rad + 0.58, rad + 0.66, 0.68, 48, 1, true),
+    const innerR = 7.75 + r * 1.12;
+    const outerR = innerR + 1.18;
+    const y = 0.78 + r * 0.62;
+
+    const riser = new THREE.Mesh(
+      new THREE.CylinderGeometry(innerR + 0.04, innerR + 0.04, 0.64, 64, 1, true),
       seatingMat
     );
-    tierRing.position.set(0, y, 0);
-    tierRing.material.side = THREE.DoubleSide;
-    tierRing.receiveShadow = true;
-    stadium.add(tierRing);
+    riser.position.set(0, y - 0.3, 0);
+    riser.material.side = THREE.DoubleSide;
+    riser.receiveShadow = true;
+    stadium.add(riser);
 
-    const benchCap = new THREE.Mesh(
-      new THREE.TorusGeometry(rad + 0.28, 0.16, 6, 48),
-      stadiumMat
+    const deck = new THREE.Mesh(
+      makeAnnularDeckGeometry(innerR, outerR, 64),
+      seatingMat
     );
-    benchCap.rotation.x = Math.PI / 2;
-    benchCap.position.set(0, y + 0.34, 0);
-    benchCap.castShadow = benchCap.receiveShadow = true;
-    stadium.add(benchCap);
+    deck.position.set(0, y, 0);
+    deck.receiveShadow = true;
+    stadium.add(deck);
 
-    // Collect seat anchors for instanced spectators
-    const seatsInRow = 48 + r * 8;
+    const seatsInRow = 52 + r * 8;
     for (let k = 0; k < seatsInRow; k++) {
-      if (random() < 0.62) {
-        const a = (k / seatsInRow) * Math.PI * 2 + (random() - 0.5) * 0.04;
+      if (random() < 0.68) {
+        const a = (k / seatsInRow) * Math.PI * 2 + (random() - 0.5) * 0.03;
+        const rad = innerR + 0.56;
         seatPositions.push({
-          x: Math.cos(a) * (rad + 0.28),
-          y: y + 0.58,
-          z: Math.sin(a) * (rad + 0.28),
+          x: Math.cos(a) * rad,
+          y: y + 0.22,
+          z: Math.sin(a) * rad,
           rotY: -a - Math.PI / 2,
           color: [0xd9d2c5, 0x8f3b2e, 0x3b526b, 0xb88b4a, 0x5c5852][Math.floor(random() * 5)],
         });
@@ -294,29 +312,27 @@ export function buildBattlworld(arena) {
     }
   }
 
-  // --- 3-TIER ARCHED COLOSSEUM FACADE + ATTIC WALL ---
+  // --- CONTINUOUS 3-TIER ARCHED COLOSSEUM FACADE (ZERO FLOATING PIECES) ---
   const bays = 36;
-  const facadeR = 16.4;
+  const facadeR = 16.9;
   const tiers = [
-    { baseY: -0.5, h: 3.1, r: facadeR, dropChance: 0.05 },
-    { baseY: 2.6,  h: 2.9, r: facadeR + 0.25, dropChance: 0.18 },
-    { baseY: 5.5,  h: 2.5, r: facadeR + 0.5, dropChance: 0.38 },
+    { baseY: -0.6, h: 3.3, r: facadeR, dropChance: 0.0 },
+    { baseY: 2.7,  h: 3.0, r: facadeR + 0.2, dropChance: 0.06 },
+    { baseY: 5.7,  h: 2.6, r: facadeR + 0.4, dropChance: 0.16 },
   ];
 
-  const pierGeo = new THREE.BoxGeometry(1.05, 1, 1.45);
-  const lintelGeo = new THREE.BoxGeometry(1.0, 0.45, 1.55);
+  const pierGeo = new THREE.BoxGeometry(1.12, 1, 1.55);
+  const lintelGeo = new THREE.BoxGeometry(1.0, 0.52, 1.65);
   const alive = tiers.map(() => Array(bays).fill(false));
 
   for (let t = 0; t < tiers.length; t++) {
     const tier = tiers[t];
     for (let i = 0; i < bays; i++) {
       const a = (i / bays) * Math.PI * 2;
-      const supported = t === 0 || alive[t - 1][i];
-      if (!supported && random() < 0.8) continue;
+      if (t > 0 && !alive[t - 1][i]) continue;
 
-      // Keep one dramatic broken curve on the upper-right arc like the Colosseum
-      const inRuinedArc = t >= 1 && a > 0.2 && a < 1.35 && random() < tier.dropChance * 1.6;
-      if (inRuinedArc || (t > 0 && random() < tier.dropChance * 0.5)) continue;
+      const inRuinedArc = t === 2 && a > 0.35 && a < 1.15 && random() < 0.55;
+      if (t > 0 && (inRuinedArc || random() < tier.dropChance)) continue;
 
       alive[t][i] = true;
 
@@ -327,10 +343,9 @@ export function buildBattlworld(arena) {
       pier.castShadow = pier.receiveShadow = true;
       stadium.add(pier);
 
-      // Warm amber arch glow inside every 2nd bay
       if (i % 2 === 0 && t < 2) {
         const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), lampMat);
-        lamp.position.set(Math.cos(a) * (tier.r - 0.65), tier.baseY + tier.h * 0.65, Math.sin(a) * (tier.r - 0.65));
+        lamp.position.set(Math.cos(a) * (tier.r - 0.72), tier.baseY + tier.h * 0.65, Math.sin(a) * (tier.r - 0.72));
         stadium.add(lamp);
       }
 
@@ -340,36 +355,40 @@ export function buildBattlworld(arena) {
       const spanLen = 2 * tier.r * Math.sin(Math.PI / bays);
 
       const lintel = new THREE.Mesh(lintelGeo, stadiumMat);
-      lintel.scale.x = spanLen * 1.04;
-      lintel.position.set(Math.cos(midA) * tier.r, tier.baseY + tier.h - 0.22, Math.sin(midA) * tier.r);
+      lintel.scale.x = spanLen * 1.08;
+      lintel.position.set(Math.cos(midA) * tier.r, tier.baseY + tier.h - 0.24, Math.sin(midA) * tier.r);
       lintel.rotation.y = -midA + Math.PI / 2;
       lintel.castShadow = lintel.receiveShadow = true;
       stadium.add(lintel);
     }
   }
 
-  // Attic wall segments with warm stadium uplights
+  // Attic wall only on contiguous supported bays
   for (let i = 0; i < bays; i++) {
-    if (!alive[2][i]) continue;
+    const nextIdx = (i + 1) % bays;
+    if (!alive[2][i] || !alive[2][nextIdx]) continue;
     const a = (i / bays) * Math.PI * 2;
-    const attic = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.55, 1.25), seatingMat);
-    attic.position.set(Math.cos(a) * (facadeR + 0.62), 8.75, Math.sin(a) * (facadeR + 0.62));
-    attic.rotation.y = -a + Math.PI / 2;
+    const nextA = (nextIdx / bays) * Math.PI * 2;
+    const midA = (a + nextA) * 0.5;
+    const spanLen = 2 * (facadeR + 0.5) * Math.sin(Math.PI / bays);
+    const attic = new THREE.Mesh(new THREE.BoxGeometry(spanLen * 1.08, 1.45, 1.35), seatingMat);
+    attic.position.set(Math.cos(midA) * (facadeR + 0.5), 9.05, Math.sin(midA) * (facadeR + 0.5));
+    attic.rotation.y = -midA + Math.PI / 2;
     attic.castShadow = attic.receiveShadow = true;
     stadium.add(attic);
   }
 
-  // --- RADIAL STAIRWAYS & STADIUM PROPS ---
+  // --- RADIAL STAIRWAYS FLUSH WITH SEATING BOWL ---
   for (let sIdx = 0; sIdx < 8; sIdx++) {
     const a = (sIdx / 8) * Math.PI * 2;
-    const stair = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.32, 8.2), stadiumMat);
-    stair.position.set(Math.cos(a) * 12.2, 2.55, Math.sin(a) * 12.2);
+    const stair = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.26, 9.4), stadiumMat);
+    stair.position.set(Math.cos(a) * 12.3, 2.95, Math.sin(a) * 12.3);
     stair.rotation.y = -a + Math.PI / 2;
-    stair.rotation.x = -0.34;
+    stair.rotation.x = -0.30;
     stadium.add(stair);
   }
 
-  // Podium shields & standards around the chess arena
+  // Podium shields around the chess arena
   const shieldGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12);
   const shieldMat = new THREE.MeshPhysicalMaterial({ color: 0x8f3428, metalness: 0.45, roughness: 0.32, clearcoat: 0.5 });
   for (let i = 0; i < 16; i++) {
@@ -454,7 +473,6 @@ export function buildBattlworld(arena) {
     s.add(mark);
   }
 
-  // Four corner arena braziers with warm point lights
   const brazierLights = [];
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + Math.PI / 4;
