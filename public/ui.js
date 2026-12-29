@@ -765,7 +765,16 @@ app.addEventListener('change',e=>{
     hub.compareOutfits=values;saveHub(hub);setup();return;
   }
 });
-document.addEventListener('pointerdown',()=>audio.unlock(),{once:true});
+document.addEventListener('visibilitychange',()=>audio.setVisible(!document.hidden));
+window.addEventListener('pagehide',()=>audio.setVisible(false));
+window.addEventListener('pageshow',()=>audio.setVisible(!document.hidden));
+document.querySelector('#startGame').addEventListener('click',()=>{
+  audio.begin();audio.play('click');
+  document.querySelector('#startScreen').remove();
+  document.querySelector('.topbar').inert=false;app.inert=false;
+  if(pendingMatch)document.querySelector('#resumeMatch').showModal();
+  else document.querySelector('#mainMenu')?.focus();
+});
 document.querySelector('#mainMenu').addEventListener('click',()=>{
   audio.unlock();audio.play('click');
   if(game&&stage==='battle'){paused=true;clearTimeout(timer);renderBattle();return;}
@@ -777,7 +786,7 @@ document.querySelector('#openShop').addEventListener('click',openRoyalShop);
 setup();
 audio.applySettings(hub.settings);
 const initialLoader=document.createElement('div');initialLoader.className='court-loader';initialLoader.setAttribute('role','status');initialLoader.innerHTML='<div class="court-loader-mark" aria-hidden="true"></div><span>Preparing the royal court</span>';document.body.append(initialLoader);
-setTimeout(()=>{initialLoader.classList.add('is-leaving');initialLoader.addEventListener('animationend',()=>initialLoader.remove(),{once:true});audio.startMusic();},hub.settings.reducedMotion?550:1050);
+setTimeout(()=>{initialLoader.classList.add('is-leaving');initialLoader.addEventListener('animationend',()=>initialLoader.remove(),{once:true});setTimeout(()=>initialLoader.remove(),400);},hub.settings.reducedMotion?550:1050);
 document.documentElement.dataset.reducedMotion=hub.settings.reducedMotion?'true':'false';
 document.documentElement.style.setProperty('--screen-enter-duration',`${Math.round(360*100/Math.max(50,Number(hub.settings.animationSpeed)||100))}ms`);
 document.documentElement.style.setProperty('--interaction-duration',`${Math.round(150*100/Math.max(50,Number(hub.settings.animationSpeed)||100))}ms`);
@@ -796,5 +805,4 @@ if(pendingMatch){
     pendingMatch=null;dialog.close();
     continueSavedMatch();
   };
-  dialog.showModal();
 }

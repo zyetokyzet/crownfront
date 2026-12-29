@@ -30,6 +30,20 @@ export class CrownfrontAudio{
     if(this.context.state==='suspended')this.context.resume().catch(()=>{});
     this.startMusic();if(this.battleWanted)this.startBattle();return true;
   }
+  setVisible(visible){
+    this.hidden=!visible;
+    if(this.hidden){
+      this.media.music.pause();
+      if(this.context?.state==='running')this.context.suspend().catch(()=>{});
+    }else if(this.started){
+      if(this.context?.state==='suspended')this.context.resume().catch(()=>{});
+      this.startMusic();
+    }
+  }
+  begin(){
+    this.started=true;this.hidden=document.hidden;
+    this.unlock();
+  }
   applySettings(settings={}){
     this.settings=settings;
     if(!this.context)return;
@@ -39,14 +53,15 @@ export class CrownfrontAudio{
     if(this.ambienceGain)this.ambienceGain.gain.setTargetAtTime(sfx*.32,now,.08);
     this.musicGain.gain.setTargetAtTime(music*.12,now,.08);
     this.sfxGain.gain.setTargetAtTime(sfx*.26,now,.04);
-    if(this.media.music){this.media.music.volume=this.battleWanted?0:music;if(music===0)this.media.music.pause();else if(this.context.state==='running')this.media.music.play().catch(()=>{});}
+    if(this.media.music){this.media.music.volume=this.battleWanted?0:music*.18;if(music===0||this.hidden||!this.started)this.media.music.pause();else if(this.context.state==='running')this.media.music.play().catch(()=>{});}
     if(this.media.battle)this.media.battle.volume=sfx;
     if(music===0&&this.timer){clearInterval(this.timer);this.timer=null;}
     else if(music>0)this.startMusic();
   }
   startMusic(){
+    if(!this.started||this.hidden)return;
     if(this.media?.music){
-      if(Number(this.settings.musicVolume??30)>0){this.media.music.volume=this.battleWanted?0:Math.max(0,Math.min(100,Number(this.settings.musicVolume??30)))/100;this.media.music.play().catch(()=>{});}
+      if(Number(this.settings.musicVolume??30)>0){this.media.music.volume=this.battleWanted?0:Math.max(0,Math.min(100,Number(this.settings.musicVolume??30)))/100*.18;this.media.music.play().catch(()=>{});}
       return;
     }
     if(!this.context||this.timer||Number(this.settings.musicVolume??30)===0)return;
@@ -74,7 +89,7 @@ export class CrownfrontAudio{
     this.battleWanted=false;
     if(this.ambience){this.ambience.stop();this.ambience.disconnect();this.ambience=null;}
     if(this.ambienceGain){this.ambienceGain.disconnect();this.ambienceGain=null;}
-    if(this.media?.music&&Number(this.settings.musicVolume??30)>0)this.media.music.volume=Math.max(0,Math.min(100,Number(this.settings.musicVolume??30)))/100;
+    if(this.media?.music&&Number(this.settings.musicVolume??30)>0)this.media.music.volume=Math.max(0,Math.min(100,Number(this.settings.musicVolume??30)))/100*.18;
     this.battleRequest++;this.battleStartPending=false;
     const track=this.media?.battle;
     if(track){track.pause();track.currentTime=0;}
