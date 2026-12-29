@@ -21,9 +21,9 @@ export function renderPreparation({stage,picks,group,previewType,stats={might:0,
     <div class="prep-layout">
       <section class="panel preview-panel">${preview()}<div class="preview-caption"><span class="eyebrow">YOUR HERO</span><h2>The King</h2></div></section>
       <section class="panel customization">
-        <span class="eyebrow">SELECTED HERO</span><h2>The King</h2>
+        <div class="selection-title"><h2>The King</h2><span>Royal Commander</span></div>
         <p class="intro">Your royal commander. The King remains on the battlefield throughout each wave.</p>
-        <div class="summary">HP <b>${110+stats.vit*12}</b> · ATK <b>${19+stats.might*3}</b> · DEF <b>${4+stats.vit}</b> · SPD <b>${10+stats.agi*2}</b></div>
+        <div class="summary royal-stat-grid">${[['HP',110+stats.vit*12],['ATK',19+stats.might*3],['DEF',4+stats.vit],['SPD',10+stats.agi*2]].map(([label,value])=>`<span>${label} <b>${value}</b></span>`).join('')}</div>
         <div class="divider"></div><span class="eyebrow">WARDROBE · SELECT A LOOK</span><h2>King’s clothing</h2>
         <p class="muted prep-label">Each look has its own fixed regalia, insignia, and signature equipment.</p>
         <div class="outfit-gallery" aria-label="King clothing styles">${KING_OUTFITS.map(item=>`<button type="button" class="outfit-card ${outfit===item.id?'selected':''}" data-outfit="${item.id}" aria-pressed="${outfit===item.id}"><span class="outfit-art"><img class="outfit-image" src="./piece-icons/outfit-${item.id}.png" alt="${item.name} outfit preview"></span><strong>${item.name}</strong><small>${item.description}</small><em>${ownedOutfits.includes(item.id)?'Owned':'◆ Shop'}</em></button>`).join('')}</div>
@@ -35,7 +35,7 @@ export function renderPreparation({stage,picks,group,previewType,stats={might:0,
         </div>`).join('')}</div>
         <button id="resetStats" class="quiet reset-stats" ${total===0?'disabled':''}>Reset stats</button>
       </section>
-    </div><div class="setup-footer"><span class="muted">Your King’s look and stats are saved locally.</span><button id="toSquad" class="primary">Choose squad →</button></div>
+    </div><div class="setup-footer"><span class="muted">Your King’s look and stats are saved locally.</span><button id="toSquad" class="primary">Select squad →</button></div>
   </section>`;
   const type=TYPES[previewType],stepIndex=GROUP_ORDER.indexOf(group),currentMembers=GROUPS[group][1].filter(t=>ownedPieces.includes(t)),quota=GROUP_QUOTAS[group];
   const categoryCount=currentMembers.filter(t=>picks.includes(t)).length;

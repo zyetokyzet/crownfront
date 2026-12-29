@@ -103,7 +103,7 @@ export class ArenaScene {
   }
   buildBoard(){
     const s=this.scene;
-    buildBattlworld(this);
+    this.battlworld=buildBattlworld(this);
     const halo=new THREE.Group();s.add(halo);
     this.halo=halo;this.ring(halo,.43,.025,0xffdc78,.075);this.ring(halo,.475,.009,0xe8b959,.073);
     this.hoverRing=new THREE.Group();s.add(this.hoverRing);

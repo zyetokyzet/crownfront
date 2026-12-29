@@ -37,3 +37,107 @@ body:has(.royal-home) main{padding:0;max-width:none;width:100%}
 .purchase-copy p{line-height:1.45}.purchase-stats,.purchase-actions{display:flex;gap:10px;flex-wrap:wrap}
 .purchase-stats span{padding:6px 9px;border:1px solid #77613b;background:#202e39}.purchase-actions{justify-content:flex-end}
 @media(max-width:600px){.purchase-layout{grid-template-columns:1fr;gap:12px}.purchase-preview{height:190px}}
+
+/* King and companion selection */
+.selection-backdrop{position:absolute;inset:0;z-index:0;pointer-events:none}
+.selection-backdrop canvas{display:block;width:100%;height:100%}
+.royal-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.royal-stat-grid span{display:flex;justify-content:space-between;padding:8px;border:1px solid #67593e;background:#202e39}
+.preparation:has(.prep-layout){position:relative}
+@media(min-width:901px){
+  main:has(.preparation .prep-layout){padding:0;max-width:none;width:100%}
+  body:has(.preparation .prep-layout) .topbar .brand,body:has(.preparation .prep-layout) .topbar .local{display:none}
+  body:has(.preparation .prep-layout) .topbar .header-right{width:100%}
+  body:has(.preparation .prep-layout) #mainMenu{margin-right:auto}
+  .preparation:has(.prep-layout){height:calc(100dvh - 58px);max-width:none;overflow:hidden;background:#101923}
+  .preparation:has(.prep-layout)>h1,.preparation:has(.prep-layout)>.intro,.preparation:has(.prep-layout)>span.eyebrow{display:none}
+  .preparation .prep-steps{position:absolute;top:12px;left:18px;z-index:5;margin:0;padding:8px 12px;background:#14212be8;border:1px solid #8e754a}
+  .preparation .prep-layout{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,29%);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:0}
+  .preparation .preview-panel{position:relative;top:auto;border:0;border-radius:0;background:none;box-shadow:none;padding:0;overflow:hidden;min-width:0}
+  .preparation .preview-stage{height:100%;min-height:0;border:0;background:#26354a;box-shadow:none}
+  .preparation .preview-stage:before,.preparation .preview-glow{display:none}
+  .preparation .preview-host{inset:8% 0 10%;z-index:2}
+  .preparation .preview-tools{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);z-index:4;white-space:nowrap}
+  .preparation .preview-caption{position:absolute;bottom:1%;left:16px;z-index:3;padding:8px 12px;background:#111b24c9;border:1px solid #8b7346;max-width:42%}
+  .preparation .preview-caption p{font-size:12px;margin:4px 0}
+  .preparation .preview-caption h2{font:600 22px Georgia,serif;margin:0}
+  .preparation .customization{position:relative;margin:12px 14px 74px 0;padding:16px;overflow:auto;min-height:0;border:1px solid #a18a54;background:linear-gradient(135deg,#202e39,#101a23);box-shadow:inset 0 0 0 4px #28333a,0 8px 24px #0008;scrollbar-width:thin}
+  .preparation .customization h2{font-family:Georgia,serif;color:#ecd49c}
+  .preparation .outfit-gallery,.preparation .class-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:none;overflow:visible}
+  .preparation .outfit-card,.preparation .roster-card{border:1px solid #76623d;background:#1a2833;border-radius:2px;min-width:0}
+  .preparation .outfit-card.selected,.preparation .roster-card.selected,.preparation .roster-card.chosen{border-color:#e7c477;box-shadow:inset 0 0 0 1px #d4ae61,0 0 12px #d4ae6133}
+  .preparation .roster-card{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;padding:6px}
+  .preparation .roster-card .card-icon{width:100%;height:clamp(65px,12vh,130px)}
+  .preparation .roster-card .checkmark{position:absolute;right:4px;top:4px}
+  .preparation .setup-footer{position:absolute;bottom:12px;right:14px;width:calc(29% - 14px);z-index:5;display:flex;justify-content:space-between;margin:0;padding:0;gap:5px}
+  .preparation .setup-footer>.muted{display:none}
+  .preparation .setup-footer button{min-height:42px}
+  .preparation .roster-strip{position:absolute;bottom:10px;left:12px;width:calc(71% - 24px);z-index:5;margin:0;padding:6px 10px;background:#14212be8;border:1px solid #876e43;display:flex;gap:8px;align-items:center}
+  .preparation .roster-strip .eyebrow{font-size:9px}
+  .preparation .roster-chips{gap:3px;flex-wrap:nowrap}
+  .preparation .roster-chip{width:clamp(22px,2.8vw,42px);height:36px;padding:1px}
+  .preparation .roster-reset-actions{display:flex;flex-direction:column;gap:3px}
+  .preparation .roster-reset-actions button{font-size:10px;padding:3px}
+  .preparation .class-tabs{position:static;width:100%;display:flex;flex-wrap:wrap;gap:4px;margin:0 0 14px;padding:0}
+  .preparation .class-tab{font-size:11px;padding:6px 8px;min-height:30px}
+  .preparation .setup-footer button{font-size:13px;padding:8px 10px}
+}
+@media(max-width:900px){
+  .preparation .preview-stage{background:#26354a}
+}
+
+.selection-tools{display:none}
+@media(min-width:901px){
+ body:has(.preparation .prep-layout) .topbar{position:absolute;top:0;left:0;right:0;height:58px;z-index:12;background:transparent;border:0;box-shadow:none;pointer-events:none;padding:8px 18px}
+ body:has(.preparation .prep-layout) .header-right{pointer-events:none}
+ body:has(.preparation .prep-layout) .header-right button,body:has(.preparation .prep-layout) .selection-tools{pointer-events:auto}
+ body:has(.preparation .prep-layout) #openShop,body:has(.preparation .prep-layout) #help{display:none}
+ body:has(.preparation .prep-layout) #mainMenu{font-size:0;min-height:36px;padding:6px 12px}
+ body:has(.preparation .prep-layout) #mainMenu:after{content:'← Menu';font:600 15px Georgia,serif}
+ body:has(.preparation .prep-layout) .selection-tools{display:flex;align-items:center;gap:7px;color:#eed49a;font:600 16px Georgia,serif}
+ .selection-tools span,.selection-tools button{border:1px solid #a78c55;background:#182631e8;padding:6px 10px;min-height:34px}
+ .preparation:has(.prep-layout){height:100dvh}
+ .preparation .prep-steps{top:10px;left:112px;padding:0;border:0;background:none}
+ .preparation .prep-steps span{padding:8px 12px;font:600 14px Georgia,serif;text-transform:uppercase}
+ .preparation .customization{margin:62px 16px 76px 0;padding:16px;background:linear-gradient(135deg,#1d2b35f7,#121e28fa);border:1px solid #a38b58;box-shadow:inset 0 0 0 4px #17242e,inset 0 0 0 5px #71603d}
+ .preparation .selection-title{text-align:center;margin-bottom:12px}
+ .selection-title h2{font:600 clamp(23px,2.5vw,36px) Georgia,serif;text-transform:uppercase;margin:0 0 4px}
+ .selection-title span{display:inline-block;border:1px solid #806a42;padding:3px 14px;color:#d7ba7e;font:12px Georgia,serif;text-transform:uppercase}
+ .preparation .customization:has(.selection-title)>p.intro,.preparation .customization:has(.selection-title)>.prep-label{display:none}
+ .preparation .customization:has(.selection-title)>.divider{margin:12px 0}
+ .preparation .customization:has(.selection-title)>.eyebrow{display:none}
+ .preparation .customization:has(.selection-title)>h2{font-size:20px;margin:6px 0}
+ .preparation .outfit-gallery{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:10px 0;gap:8px}
+ .preparation .outfit-card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px;gap:4px}
+ .preparation .outfit-art{width:100%;height:clamp(70px,13vh,140px);background:radial-gradient(ellipse at bottom,#48505b,#192733 75%)}
+ .preparation .outfit-card small,.preparation .outfit-card em{display:none}
+ .preparation .outfit-card strong,.preparation .roster-card strong{font:600 15px Georgia,serif;color:#ebd49e}
+ .preparation .outfit-card.selected:after{content:'Selected';font:10px Georgia,serif;color:#f1cf83}
+ .preparation .setup-footer{right:16px;bottom:16px;width:calc(29% - 16px);min-height:46px;background:none;border:0}
+ .preparation .setup-footer>button,.preparation .setup-footer .squad-step-actions{width:100%}
+ .preparation .setup-footer .primary{flex:1;width:100%;font:600 16px Georgia,serif;text-transform:uppercase}
+ .preparation .preview-caption{display:none}
+ .preparation .preview-tools{bottom:10%;left:50%;transform:translateX(-50%);padding:0;justify-content:center}
+ .preparation .preview-tools>span{display:none}
+ .preparation .preview-stage:after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 25% 60% at 50% 0%,#ffda913b,transparent 85%),linear-gradient(#080e1833,transparent 40%)}
+ .preparation .class-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ .preparation .class-tab{display:block;padding:5px 2px;font:11px Georgia,serif;min-width:0}
+ .preparation .class-tab small{display:block;margin:2px 0}
+ .preparation .roster-strip{bottom:12px}
+}
+
+/* Full-bleed arena views and front-facing showcase framing */
+.royal-home.hub-home{width:100%;max-width:none;margin:0}
+.royal-home .colosseum-backdrop{inset:0}
+@media(min-width:901px){
+ main:has(.preparation .prep-layout),.preparation:has(.prep-layout){width:100%;max-width:none;margin:0}
+ .preparation .preview-panel{overflow:visible}
+ .preparation .preview-stage{overflow:visible;background:transparent}
+ .preparation .selection-backdrop{position:fixed;inset:0;width:100vw;height:100dvh;z-index:0}
+ .preparation .preview-host{inset:5% 0 14%}
+ .preparation .preview-tools{bottom:3%;z-index:4}
+ .preparation:has(.roster-strip) .preview-host{inset:5% 0 20%}
+ .preparation:has(.roster-strip) .preview-tools{bottom:15%}
+ .preparation .customization,.preparation .setup-footer{z-index:6}
+ .preparation .preview-stage:after{position:absolute;inset:0;pointer-events:none}
+}

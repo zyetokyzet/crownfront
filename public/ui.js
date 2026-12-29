@@ -6,7 +6,7 @@ import {SHOP_CATALOG,STARTER_PIECES,TEMP_GEM_GRANT,renderShop} from './shop.js';
 import {entranceActive,playEntrance} from './entrance.js';
 import {MATCH_KEY,encodeMatch,decodeMatch} from './match-save.js';
 import {audio} from './audio.js';
-import {mountColosseum} from './colosseum-home.js';
+import {mountColosseum,mountSelectionBackdrop} from './colosseum-home.js';
 import {mountSquadronFilter} from './squadrons.js?v=card-select';
 import {HUB_KEY,DEFAULT_HUB,readHub,saveHub,renderHubPage} from './feature-pages.js?v=card-select';
 const app=document.querySelector('#app');
@@ -207,7 +207,10 @@ function mountPreview(){
   const attach=Module=>{
     const host=document.querySelector('#previewHost');if(game||!host)return;
     try{
-      if(!preview)preview=new Module.CharacterPreview(()=>{const b=document.querySelector('#autoRotate');if(b)b.textContent='Auto rotate';});
+      if(!preview){
+        preview=new Module.CharacterPreview(()=>{const b=document.querySelector('#autoRotate');if(b)b.textContent='Auto rotate';});
+        preview.auto=false;
+      }
       const type=stage==='king'?'king':previewType;
       preview.mount(host,type,sharesKingPalette(type)?appearance:null,type==='king'?kingOutfit:'crown-regalia');
       const b=document.querySelector('#autoRotate');if(b)b.textContent=preview.auto?'Pause rotation':'Auto rotate';
@@ -352,8 +355,9 @@ function mountHomeMap(){
   }).catch(()=>{host.remove();toggle.hidden=true;});
 }
 function setup(){
+  document.querySelector('#selectionWallet').textContent='◆ '+gems.toLocaleString();
   homeArenaEvents.abort();homeArenaEvents=new AbortController();
-  if(homeArena){homeArena.dispose();homeArena=null;}
+  if(homeArena&&!(homeArena.selection&&['king','squad'].includes(stage))){homeArena.dispose();homeArena=null;}
   document.querySelector('.winner-reveal')?.remove();
   if(stage!=='battle')audio.stopBattle();
   clearTimeout(timer);if(!(stage==='settings'&&game&&paused))game=null;hideTip();
@@ -387,7 +391,18 @@ function setup(){
     host.setAttribute('aria-label','Rotating colosseum view');app.querySelector('.royal-home').prepend(host);
     try{homeArena=mountColosseum(host);}catch{host.remove();}
   }
-  if(stage==='king'||stage==='squad')mountPreview();
+  if(stage==='king'||stage==='squad'){
+    if(stage==='squad'){
+      const tabs=app.querySelector('.class-tabs'),panel=app.querySelector('.customization');
+      if(tabs&&panel)panel.prepend(tabs);
+    }
+    mountPreview();
+    const panel=app.querySelector('.preview-stage');
+    if(panel){
+      const backdrop=document.createElement('div');backdrop.className='selection-backdrop';panel.prepend(backdrop);
+      try{if(homeArena?.selection)homeArena.mount(backdrop);else homeArena=mountSelectionBackdrop(backdrop);}catch{backdrop.remove();}
+    }
+  }
 }
 function showLoadingTransition(){
   const loader=document.createElement('div');loader.className='court-loader';loader.setAttribute('role','status');loader.innerHTML='<div class="court-loader-mark" aria-hidden="true"></div><span>Returning to the royal court</span>';
@@ -886,6 +901,9 @@ document.querySelector('#mainMenu').addEventListener('click',()=>{
 document.querySelector('#help').onclick=()=>{audio.unlock();audio.play('click');document.querySelector('#manual').showModal();};
 document.querySelector('#closeHelp').onclick=()=>{audio.play('click');document.querySelector('#manual').close();};
 document.querySelector('#openShop').addEventListener('click',openRoyalShop);
+for(const id of ['selectionSettings','selectionAudio'])document.getElementById(id).addEventListener('click',()=>{
+  audio.unlock();audio.play('click');stage='settings';setup();window.scrollTo(0,0);
+});
 setup();
 audio.applySettings(hub.settings);
 const initialLoader=document.createElement('div');initialLoader.className='court-loader';initialLoader.setAttribute('role','status');initialLoader.innerHTML='<div class="court-loader-mark" aria-hidden="true"></div><span>Preparing the royal court</span>';document.body.append(initialLoader);

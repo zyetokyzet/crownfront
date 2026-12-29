@@ -502,5 +502,5 @@ export function buildBattlworld(arena) {
     brazierLights.push(glow);
   }
 
-  return { stadium, plaza, crowd, keyLight, moonRim, brazierLights };
+  return { stadium, plaza, arenaFloor, crowd, keyLight, moonRim, brazierLights };
 }
