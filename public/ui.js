@@ -243,7 +243,19 @@ document.addEventListener('pointerout',e=>{if(tipTarget && !tipTarget.contains(e
 document.addEventListener('focusin',e=>{const el=e.target.closest('[data-unit]');if(el)showTip(el);});
 document.addEventListener('focusout',hideTip);
 document.addEventListener('scroll',hideTip,true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();});
+document.addEventListener('keydown',e=>{
+  const input=e.target;
+  if(input instanceof HTMLInputElement&&input.dataset.bind){
+    e.preventDefault();e.stopImmediatePropagation();
+    const warning=document.querySelector('#bindingWarning'),key=e.key.toLowerCase(),action=input.dataset.bind,keys=readBindings();
+    if(!allowed(key)||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey){warning.textContent='Use a single letter or number without modifiers.';return;}
+    const conflict=Object.keys(keys).find(a=>a!==action&&keys[a]===key);
+    if(conflict){warning.textContent='That key is already assigned to '+conflict+'.';return;}
+    keys[action]=key;saveBindings(keys);input.value=key.toUpperCase();warning.textContent='Key saved.';
+    return;
+  }
+  if(e.key==='Escape')hideTip();
+},true);
 document.addEventListener('keydown',e=>{
   if(document.querySelector('#resumeMatch').open)return;
   if(entranceActive())return;
@@ -271,12 +283,13 @@ document.addEventListener('keydown',e=>{
   const target=e.target;
   if(target instanceof HTMLElement&&(target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(target.tagName)))return;
   if(document.querySelector('#manual').open)return;
+  if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.repeat)return;
   if(!game||game.turnSide!==0||game.winner!==null||game.draft)return;
   const key=e.key.toLowerCase();
-  if(['1','m'].includes(key)){mode='move';}
-  else if(['2','a'].includes(key)){mode='attack';}
-  else if(['3','s'].includes(key)){mode='skill';}
-  else if(['4','g'].includes(key)){if(current(game)){perform('guard');}return;}
+  const bindings=readBindings(),action=Object.keys(defaults).find(a=>bindings[a]===key);
+  if(action==='guard'){if(current(game))perform('guard');return;}
+  if(action==='skill'){e.preventDefault();activateSkillMode();return;}
+  if(action==='move'||action==='attack'){mode=action;}
   else if(['arrowup','arrowdown','arrowleft','arrowright'].includes(key)){
     const cell=target.closest?.('.square');if(!cell)return;
     const x=Number(cell.dataset.x),y=Number(cell.dataset.y),d={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]}[key];
@@ -305,6 +318,10 @@ function setup(){
     app.innerHTML=renderHubPage(stage,context);
   }
   else app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,outfit:kingOutfit,ownedPieces,ownedOutfits,arenaPrompt});
+  if(stage==='settings'){
+    const panel=app.querySelector('.settings-note');
+    if(panel)panel.innerHTML='<span class="eyebrow">INPUT</span><h2>Battle shortcuts</h2>'+bindingControls()+'<p>Escape always pauses the battle.</p>'+(game&&paused?'<button class="primary" data-hub="resume">Return to battle</button>':'');
+  }
   presentScreen(stage==='squad'?'squad:'+group:stage);
   if(stage==='king'||stage==='squad')mountPreview();
 }
@@ -408,7 +425,7 @@ function battleDock(u,human,canSkill){
   if(!human||!u||game.winner!==null)return '';
   const t=u.type==='mirage'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];
   return `<div class="battle-dock" role="toolbar" aria-label="Battle actions">
-    ${[['move','Move','1'],['attack','Attack','2'],['skill',t.skill,'3']].map(([m,label,key])=>{const reason=u.cd?'Skill cooling down for '+u.cd+' cycle(s)':game.energy[0]<t.cost?'Need '+t.cost+' energy':'No valid skill target';return `<button data-mode="${m}" class="${mode===m?'chosen':''}" aria-pressed="${mode===m}" ${m==='skill'&&!canSkill?`disabled title="${reason}" aria-label="${label}. ${reason}."`:''}>${label} <kbd>${key}</kbd></button>`;}).join('')}
+    ${[['move','Move','1'],['attack','Attack','2'],['skill',t.skill,'3']].map(([m,label,key])=>{const reason=u.cd?'Skill cooling down for '+u.cd+' cycle(s)':game.energy[0]<t.cost?'Need '+t.cost+' energy':'No valid skill target';return `<button data-mode="${m}" class="${mode===m?'chosen':''}" aria-pressed="${mode===m}" ${m==='skill'&&!canSkill?`disabled title="${reason}" aria-label="${label}. ${reason}."`:''}>${label} <kbd>${readBindings()[m].toUpperCase()}</kbd></button>`;}).join('')}
     <button data-do="guard">Guard <kbd>4</kbd></button>
     ${isQueen(u.type)?`<button data-do="stance" ${u.cd||game.energy[0]<5?'disabled':''}>Shift stance</button>`:''}
   </div>`;
@@ -488,8 +505,7 @@ function renderBattle(){
     game.draft?draftPanel():!human?'<span class="eyebrow">ENEMY TURN</span><p class="hint thinking">Opponent is choosing a piece and action…</p>':!u?`<span class="eyebrow">YOUR TURN · FREE SELECTION</span><h2>Select a piece</h2><p class="hint">Choose any ready allied piece on the board or in the allied field list. It can act once this cycle.</p><span class="pill">${available(game,0).length} ready to activate</span>`:
     `<span class="eyebrow">YOUR ACTIVATION</span><div class="acting-unit ally" tabindex="0" ${unitAttrs(u.type)}><span class="mini-icon">${icon(visualType(u))}</span><div><h2>${displayName(u)}</h2><small>SPD ${u.spd} · ${u.hp} HP</small></div></div>
       <p class="hint">Use the action bar on the board. ${t.skill} · ${u.cd?'Cooldown '+u.cd:t.cost+' energy'}.</p>
-      <p class="hint">${mode==='skill'?esc(t.desc)+(t.effect==='optic'?' Select an enemy to center the barrage.':t.effect==='teleport'?' Select an enemy; Duskstep strikes every deployed enemy in sequence and returns.':t.effect==='copy'?' Select any deployed piece to copy its look and unique skill. The disguise breaks at 25% HP.':''):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Click any ready ally on the board to switch pieces.</p>
-      ${mode==='skill'?targets(game,u,'skill').filter(v=>v.side===0).map(v=>`<button class="quiet" data-skill-target="${v.id}">Use skill on ${esc(v.name)}</button>`).join(''):''}`;
+      <p class="hint">${mode==='skill'?esc(t.desc)+(t.effect==='optic'?' Select an enemy to center the barrage.':t.effect==='teleport'?' Select an enemy; Duskstep strikes every deployed enemy in sequence and returns.':t.effect==='copy'?' Select any deployed piece to copy its look and unique skill. The disguise breaks at 25% HP.':''):mode==='attack'?'Select an adjacent highlighted enemy.':'Select a highlighted square to move.'} Select a highlighted companion on the board to use a support skill. In other modes, click a ready ally to switch pieces.</p>`;
   app.innerHTML=`<section class="battle">
     <div class="battle-heading"><div><span class="eyebrow">${game.finale?'KING FINALE':'TACTICAL ARENA'} · TURN ${game.turn??1}</span><h1>Round ${game.round}</h1></div><div class="battle-meta"><span class="pill">You ${game.score[0]} · ${game.score[1]} Enemy</span><button id="pauseBattle" class="quiet">Ⅱ Pause <kbd>Esc</kbd></button></div></div>
     <div class="battle-grid">
@@ -551,8 +567,10 @@ function chooseReadyAlly(id){
 function selectSquare(x,y){
   if(!game||game.turnSide!==0||game.winner!==null||game.draft)return;
   const v=at(game,x,y);
-  // Clicking a different ready ally switches the acting piece in every action mode.
-  // Friendly skill targets remain available through the explicit target buttons.
+  if(mode==='skill'&&v&&current(game)&&targets(game,current(game),'skill').some(t=>t.id===v.id)){
+    perform('skill',v.id,x,y);return;
+  }
+  // Outside valid skill targets, clicking a ready ally switches the acting piece.
   if(v?.side===0&&v.id!==game.current&&chooseReadyAlly(v.id))return;
   if(!current(game)){
     showActionNotice('Select a ready allied piece before choosing an action.');
@@ -567,9 +585,16 @@ function selectSquare(x,y){
     else showActionNotice('That piece is outside range or not a valid target. Highlighted squares show valid targets.');
   }else if(mode==='attack'||mode==='skill')showActionNotice('Select a highlighted enemy target for this action.');
 }
+function activateSkillMode(){
+  const u=current(game);if(!u)return;
+  const options=targets(game,u,'skill');
+  if(options.length===1&&options[0].id===u.id){perform('skill',u.id);return;}
+  mode='skill';swapPick=null;swapOut=null;renderBattle();
+}
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   audio.unlock();audio.play('click');
+  if(b.hasAttribute('data-reset-keys')){saveBindings(defaults);setup();return;}
   if(b.dataset.hub){
     const action=b.dataset.hub;
     if(action==='play'){hub.challengePending=false;saveHub(hub);game=null;paused=false;stage='king';setup();window.scrollTo(0,0);return;}
@@ -728,7 +753,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.selectUnit){chooseReadyAlly(b.dataset.selectUnit);return;}
   if(b.dataset.skillTarget){if(mode==='skill')perform('skill',b.dataset.skillTarget);return;}
   if(!game||game.turnSide!==0)return;
-  if(b.dataset.mode){mode=b.dataset.mode;swapPick=null;swapOut=null;renderBattle();return;}
+  if(b.dataset.mode){if(b.dataset.mode==='skill'){activateSkillMode();return;}mode=b.dataset.mode;swapPick=null;swapOut=null;renderBattle();return;}
   if(b.dataset.do){perform(b.dataset.do);return;}
   if(b.dataset.in){swapPick=b.dataset.in;renderBattle();return;}
   if(b.dataset.out){swapOut=b.dataset.out;renderBattle();return;}
@@ -809,3 +834,4 @@ if(pendingMatch){
     continueSavedMatch();
   };
 }
+import {defaults,allowed,readBindings,saveBindings,bindingControls} from './keybinds.js';
