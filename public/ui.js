@@ -6,6 +6,7 @@ import {SHOP_CATALOG,STARTER_PIECES,TEMP_GEM_GRANT,renderShop} from './shop.js';
 import {entranceActive,playEntrance} from './entrance.js';
 import {MATCH_KEY,encodeMatch,decodeMatch} from './match-save.js';
 import {audio} from './audio.js';
+import {mountSquadronFilter} from './squadrons.js';
 import {HUB_KEY,DEFAULT_HUB,readHub,saveHub,renderHubPage} from './feature-pages.js';
 const app=document.querySelector('#app');
 const shapes={
@@ -354,6 +355,7 @@ function setup(){
     const panel=app.querySelector('.settings-note');
     if(panel)panel.innerHTML='<span class="eyebrow">INPUT</span><h2>Battle shortcuts</h2>'+bindingControls()+'<p>Escape always pauses the battle.</p>'+(game&&paused?'<button class="primary" data-hub="resume">Return to battle</button>':'');
   }
+  if(['roster','shop','squad'].includes(stage))mountSquadronFilter(app,stage);
   presentScreen(stage==='squad'?'squad:'+group:stage);
   if(stage==='menu')mountHomeMap();
   if(stage==='king'||stage==='squad')mountPreview();
