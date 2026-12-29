@@ -1,0 +1,38 @@
+/* Keep desktop controls within reach at normal browser zoom. */
+@media(min-width:761px){
+ .topbar{height:58px;padding-inline:clamp(16px,2.5vw,40px)}
+ .brand .crest{width:36px;height:36px}
+ .brand strong{font-size:17px}
+ main{padding:14px clamp(14px,2vw,30px)}
+ .hub-screen{padding-top:24px;padding-bottom:40px}
+ .hub-home{padding-top:24px;gap:clamp(20px,4vw,60px)}
+ .home-copy h1{font-size:clamp(46px,5.4vw,78px);margin:16px 0}
+ .home-copy>p{font-size:15px;line-height:1.5}
+ .home-actions{margin:18px 0}
+ .home-menu-wrap{padding:16px 20px}
+ .home-menu-item{min-height:56px;padding:7px 9px;gap:8px}
+ .home-menu{gap:6px}
+ .preparation h1,.shop-screen h1{font-size:clamp(28px,3vw,42px)}
+ .intro{margin:6px 0 14px;line-height:1.45}
+ .preview-stage{height:clamp(240px,44dvh,360px)}
+ .prep-layout{gap:10px}
+ .panel,.hub-panel{padding:12px}
+ .class-members{max-height:min(320px,38dvh)}
+ .roster-strip{padding:7px 10px;margin-bottom:8px}
+ .roster-chip{width:34px;height:42px}
+ .battle-heading{margin-bottom:8px}
+ .battle-heading h1{font-size:27px}
+ .battle .battle-grid{gap:10px}
+ .battle .board-wrap{max-width:min(100%,max(340px,calc(100dvh - 185px)));align-self:center}
+ .battle-sidebar{gap:8px}
+ .draft-tray{padding:10px;margin-top:8px}
+ .draft-tray .draft-options{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:5px;margin:8px 0}
+ .draft-tray .mini-icon{width:36px;height:46px}
+ .home-map-toggle{bottom:10px}
+}
+@media(min-width:761px) and (max-height:800px){
+ .hub-home{padding-top:12px;padding-bottom:38px}
+ .home-menu-item{min-height:48px}
+ .home-copy h1{font-size:clamp(42px,5vw,65px)}
+ .battle .board-wrap{max-width:min(100%,max(300px,calc(100dvh - 165px)))}
+}
