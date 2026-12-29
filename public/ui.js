@@ -6,6 +6,7 @@ import {SHOP_CATALOG,STARTER_PIECES,TEMP_GEM_GRANT,renderShop} from './shop.js';
 import {entranceActive,playEntrance} from './entrance.js';
 import {MATCH_KEY,encodeMatch,decodeMatch} from './match-save.js';
 import {audio} from './audio.js';
+import {mountColosseum} from './colosseum-home.js';
 import {mountSquadronFilter} from './squadrons.js?v=card-select';
 import {HUB_KEY,DEFAULT_HUB,readHub,saveHub,renderHubPage} from './feature-pages.js?v=card-select';
 const app=document.querySelector('#app');
@@ -170,12 +171,36 @@ function openRoyalShop(){
 }
 function returnFromShop(){
   if(stage!=='shop')return;
+  audio.play('shop');
   stage=shopReturnStage||'menu';
   setup();
   requestAnimationFrame(()=>{
     window.scrollTo({top:shopReturnScroll,behavior:'instant'});
     document.querySelector('#openShop')?.focus({preventScroll:true});
   });
+}
+function confirmShopPurchase(item){
+  const type=item.type==='piece'?item.piece:'king',stats=TYPES[type];
+  const dialog=document.createElement('dialog');dialog.className='purchase-dialog';
+  dialog.setAttribute('aria-labelledby','purchase-title');
+  dialog.innerHTML=`<div class="purchase-layout"><div class="purchase-preview" aria-label="Interactive 3D preview"></div><div class="purchase-copy"><span class="eyebrow">ROYAL EXCHANGE</span><h2 id="purchase-title">Purchase ${item.name}?</h2><p>${item.description}</p><div class="purchase-stats">${item.type==='piece'?`<span>HP <b>${stats.hp}</b></span><span>Attack <b>${stats.atk}</b></span><span>Defense <b>${stats.def}</b></span><span>Speed <b>${stats.spd}</b></span>`:'<span>King attire</span>'}</div>${item.type==='piece'?`<p><b>${stats.skill}</b> · ${stats.desc}</p>`:''}<p class="shop-price">◆ ${item.price} gems · Balance ${gems}</p><div class="purchase-actions"><button class="quiet" data-cancel>Cancel</button><button class="primary" data-confirm>Confirm purchase</button></div></div></div>`;
+  document.body.append(dialog);dialog.showModal();
+  let character=null,closed=false;
+  dialog.addEventListener('close',()=>{closed=true;character?.dispose();dialog.remove();},{once:true});
+  dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+  dialog.querySelector('[data-confirm]').onclick=()=>{
+    const owned=item.type==='piece'?ownedPieces.includes(item.piece):ownedOutfits.includes(item.outfit);
+    if(owned||gems<item.price){dialog.close();return;}
+    gems-=item.price;
+    if(item.type==='piece')ownedPieces.push(item.piece);else ownedOutfits.push(item.outfit);
+    save('crownfront.gems.v1',gems);save('crownfront.ownedPieces.v1',ownedPieces);save('crownfront.ownedOutfits.v1',ownedOutfits);
+    audio.play('purchase');dialog.close();setup();
+  };
+  import('./preview.js').then(({CharacterPreview})=>{
+    if(closed)return;
+    try{character=new CharacterPreview();character.mount(dialog.querySelector('.purchase-preview'),type,null,item.outfit||'crown-regalia');}
+    catch{character?.dispose();character=null;dialog.querySelector('.purchase-preview').textContent='3D preview unavailable';}
+  }).catch(()=>{if(!closed)dialog.querySelector('.purchase-preview').textContent='3D preview unavailable';});
 }
 const selectedType=key=>GROUPS[key][1].find(t=>picks.includes(t))||GROUPS[key][1][0];
 function mountPreview(){
@@ -357,7 +382,11 @@ function setup(){
   }
   if(['roster','shop','squad'].includes(stage))mountSquadronFilter(app,stage);
   presentScreen(stage==='squad'?'squad:'+group:stage);
-  if(stage==='menu')mountHomeMap();
+  if(stage==='menu'){
+    const host=document.createElement('div');host.className='colosseum-backdrop';
+    host.setAttribute('aria-label','Rotating colosseum view');app.querySelector('.royal-home').prepend(host);
+    try{homeArena=mountColosseum(host);}catch{host.remove();}
+  }
   if(stage==='king'||stage==='squad')mountPreview();
 }
 function showLoadingTransition(){
@@ -703,7 +732,7 @@ app.addEventListener('click',e=>{
     }
     return;
   }
-  if(b.dataset.buyItem){const item=SHOP_CATALOG.find(v=>v.id===b.dataset.buyItem);if(!item||gems<item.price)return;gems-=item.price;if(item.type==='piece')ownedPieces.push(item.piece);else ownedOutfits.push(item.outfit);save('crownfront.gems.v1',gems);save('crownfront.ownedPieces.v1',ownedPieces);save('crownfront.ownedOutfits.v1',ownedOutfits);setup();return;}
+  if(b.dataset.buyItem){const item=SHOP_CATALOG.find(v=>v.id===b.dataset.buyItem);if(item&&gems>=item.price)confirmShopPurchase(item);return;}
   if(b.dataset.sellItem){const item=SHOP_CATALOG.find(v=>v.id===b.dataset.sellItem);if(!item)return;gems+=Math.floor(item.price*.6);if(item.type==='piece'){ownedPieces=ownedPieces.filter(v=>v!==item.piece);picks=picks.filter(v=>v!==item.piece);save('crownfront.roster.v1',picks);save('crownfront.ownedPieces.v1',ownedPieces);}else{ownedOutfits=ownedOutfits.filter(v=>v!==item.outfit);save('crownfront.ownedOutfits.v1',ownedOutfits);}save('crownfront.gems.v1',gems);setup();return;}
   if(b.id==='toSquad'){stage='squad';setup();window.scrollTo(0,0);return;}
   if(b.id==='backKing'){stage='king';arenaPrompt=false;setup();window.scrollTo(0,0);return;}
@@ -849,13 +878,6 @@ window.addEventListener('blur',()=>audio.setVisible(false));
 window.addEventListener('focus',syncAudioFocus);
 window.addEventListener('pagehide',()=>audio.setVisible(false));
 window.addEventListener('pageshow',syncAudioFocus);
-document.querySelector('#startGame').addEventListener('click',()=>{
-  audio.begin();audio.play('click');
-  document.querySelector('#startScreen').remove();
-  document.querySelector('.topbar').inert=false;app.inert=false;
-  if(pendingMatch)document.querySelector('#resumeMatch').showModal();
-  else document.querySelector('#mainMenu')?.focus();
-});
 document.querySelector('#mainMenu').addEventListener('click',()=>{
   audio.unlock();audio.play('click');
   if(game&&stage==='battle'){paused=true;clearTimeout(timer);renderBattle();return;}
@@ -867,7 +889,21 @@ document.querySelector('#openShop').addEventListener('click',openRoyalShop);
 setup();
 audio.applySettings(hub.settings);
 const initialLoader=document.createElement('div');initialLoader.className='court-loader';initialLoader.setAttribute('role','status');initialLoader.innerHTML='<div class="court-loader-mark" aria-hidden="true"></div><span>Preparing the royal court</span>';document.body.append(initialLoader);
-setTimeout(()=>{initialLoader.classList.add('is-leaving');initialLoader.addEventListener('animationend',()=>initialLoader.remove(),{once:true});setTimeout(()=>initialLoader.remove(),400);},hub.settings.reducedMotion?550:1050);
+audio.begin();
+const welcome=document.createElement('section');welcome.className='royal-welcome';welcome.hidden=true;
+welcome.setAttribute('aria-labelledby','welcome-title');
+welcome.innerHTML='<div class="welcome-crest" aria-hidden="true">♛</div><span class="welcome-kicker">THE ROYAL COURT</span><h1 id="welcome-title">Crownfront</h1><p>Welcome to the colosseum.</p><button class="welcome-enter">Enter the court <span aria-hidden="true">→</span></button><small>Sound begins when you enter</small>';
+document.body.append(welcome);
+let enterCourt=()=>{};
+setTimeout(()=>{
+  welcome.hidden=false;initialLoader.classList.add('is-leaving');
+  setTimeout(()=>initialLoader.remove(),400);
+  welcome.querySelector('button').focus();
+},hub.settings.reducedMotion?400:900);
+welcome.querySelector('button').addEventListener('click',()=>{
+  audio.begin();audio.play('click');welcome.classList.add('is-leaving');
+  setTimeout(()=>{welcome.remove();enterCourt();},hub.settings.reducedMotion?0:350);
+},{once:true});
 document.documentElement.dataset.reducedMotion=hub.settings.reducedMotion?'true':'false';
 document.documentElement.style.setProperty('--screen-enter-duration',`${Math.round(360*100/Math.max(50,Number(hub.settings.animationSpeed)||100))}ms`);
 document.documentElement.style.setProperty('--interaction-duration',`${Math.round(150*100/Math.max(50,Number(hub.settings.animationSpeed)||100))}ms`);
@@ -886,5 +922,6 @@ if(pendingMatch){
     pendingMatch=null;dialog.close();
     continueSavedMatch();
   };
+  enterCourt=()=>dialog.showModal();
 }
 import {defaults,allowed,readBindings,saveBindings,bindingControls} from './keybinds.js';

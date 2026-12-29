@@ -10,7 +10,7 @@ function readSettings(){
 export class CrownfrontAudio{
   constructor(){
     this.context=null;this.musicGain=null;this.sfxGain=null;this.timer=null;this.step=0;this.settings=readSettings();
-    const files={music:'background-music.mp3'};
+    const files={music:'background-music.mp3',shop:'kaching.mp3',purchase:'purchase.mp3'};
     this.media=Object.fromEntries(Object.entries(files).map(([key,file])=>{
       const track=new Audio(new URL(`./audio/${file}`,import.meta.url));track.preload=key==='music'?'metadata':'auto';
       if(key==='music'||key==='battle')track.loop=true;
@@ -106,6 +106,12 @@ export class CrownfrontAudio{
   }
   play(kind='click'){
     if(kind==='battle'){this.startBattle();return;}
+    if(kind==='shop'||kind==='purchase'){
+      const voice=this.media[kind].cloneNode();
+      voice.volume=Math.max(0,Math.min(100,Number(this.settings.sfxVolume??65)))/100;
+      if(voice.volume>0)voice.play().catch(()=>{});
+      return;
+    }
     if(kind!=='music'){this.playDesigned(kind);return;}
     const media=this.media?.[kind];
     if(media&&Number(this.settings.sfxVolume??65)>0){

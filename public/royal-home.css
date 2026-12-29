@@ -1,0 +1,39 @@
+body:has(.royal-home) .topbar{display:none}
+body:has(.royal-home) main{padding:0;max-width:none;width:100%}
+.royal-home.hub-home{position:fixed;inset:0;display:block;min-height:100dvh;padding:0;overflow:hidden;background:#17232d url('./royal-arena-home.jpg') right center/72% 100% no-repeat}
+.colosseum-backdrop{position:absolute;inset:0 0 0 max(260px, min(28%, 390px));z-index:1;overflow:hidden;touch-action:pan-y;cursor:grab}
+.colosseum-backdrop:active{cursor:grabbing}
+.colosseum-backdrop canvas{display:block;width:100%;height:100%}
+.royal-rail{position:absolute;inset:0 auto 0 0;width:28%;min-width:260px;max-width:390px;display:flex;flex-direction:column;align-items:center;padding:clamp(22px,5vh,60px) 3.1% 18px;background:repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 7px),linear-gradient(110deg,#1a242b,#101b23 55%,#202b32);border-left:5px solid #6f5938;border-right:4px solid #b18b4b;box-shadow:inset 0 0 0 2px #28251e,inset 0 0 0 7px #544632,8px 0 28px #080c12aa;z-index:2}
+.royal-wordmark{display:grid;justify-items:center;color:#e5c47a;text-shadow:0 2px 0 #674720,0 4px 8px #000;line-height:1;margin:0 0 clamp(20px,4vh,45px)}
+.royal-wordmark svg{width:clamp(74px,9vh,116px);height:auto;filter:drop-shadow(0 3px 4px #0009)}
+.royal-wordmark strong{font:700 clamp(27px,3.4vw,55px)/1 Georgia,serif;text-transform:uppercase;letter-spacing:-.055em}
+.royal-wordmark span{font-size:14px;letter-spacing:.05em;color:#a68144;margin-top:6px}
+.royal-nav{display:grid;gap:clamp(7px,1.25vh,14px);width:100%}
+.royal-nav button{position:relative;min-height:clamp(38px,6vh,68px);border:2px solid #9c8050;outline:1px solid #534931;outline-offset:2px;background:linear-gradient(#33414b,#18242d 52%,#202c35);box-shadow:inset 0 0 0 2px #243039,inset 0 0 0 3px #b4985b66,0 4px 9px #0007;color:#e8d7aa;font:600 clamp(15px,2.1vh,23px) Georgia,serif;text-transform:uppercase;letter-spacing:.025em;cursor:pointer}
+.royal-nav button:first-child,.royal-nav button:hover,.royal-nav button:focus-visible{background:linear-gradient(#876431,#604421 55%,#48351d);border-color:#ebc779;color:#fff0c4;box-shadow:inset 0 0 0 2px #5a4223,inset 0 0 0 3px #e0bd72,0 0 18px #d6a44e55}
+.royal-nav small{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:700 11px Georgia;color:#ffe3a0;background:#783c2b;border:1px solid #b9934d;padding:3px 5px}
+.royal-rail-foot{margin-top:auto;padding-top:20px;font:10px Georgia,serif;letter-spacing:.15em;color:#a28b60}
+.royal-home-tools,.royal-home-links{position:absolute;z-index:3;right:2%;display:flex;align-items:center;gap:9px;color:#ead39b}
+.royal-home-tools{top:3%}.royal-home-links{bottom:3%}
+.royal-home-tools button,.royal-wallet{border:1px solid #aa8c53;background:#17232de8;color:#ecd394;padding:8px 12px;font:600 17px Georgia,serif;box-shadow:0 3px 9px #0008}
+.royal-home-links button{border:0;background:#111b24b8;color:#f1dca3;font:15px Georgia,serif;padding:6px 10px;cursor:pointer}
+@media(max-width:700px){.royal-home.hub-home{background-size:auto 75%;background-position:right top;background-color:#14212a}.royal-rail{width:100%;min-width:0;max-width:none;top:38%;padding:12px 20px;border-right:0;border-top:2px solid #a5874c}.royal-wordmark svg,.royal-wordmark span,.royal-rail-foot{display:none}.royal-wordmark{margin:0 0 12px}.royal-nav{grid-template-columns:1fr 1fr}.royal-nav button{min-height:40px}.royal-home-links{display:none}.royal-home-tools{top:8px}}
+@media(max-width:700px){.colosseum-backdrop{inset:0 0 62% 0}}
+.royal-welcome{position:fixed;inset:0;z-index:2050;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#ead39b;background:radial-gradient(ellipse at 50% 40%,#384252dd,#101923f5 58%,#080e16 90%);transition:opacity .35s,transform .35s}
+.royal-welcome[hidden]{display:none}.royal-welcome.is-leaving{opacity:0;transform:scale(1.035);pointer-events:none}
+.welcome-crest{display:grid;place-items:center;width:88px;height:88px;border:1px solid #a38952;border-radius:50%;box-shadow:0 0 40px #d8a84f33,inset 0 0 0 5px #19232d;font:54px Georgia,serif;color:#e6c675}
+.welcome-kicker,.royal-welcome small{font:600 12px system-ui,sans-serif;letter-spacing:.18em;color:#c6ae79}
+.royal-welcome h1{margin:0;font:700 clamp(54px,9vw,130px)/1 Georgia,serif;letter-spacing:-.055em;text-shadow:0 3px 0 #664722,0 6px 24px #000}
+.royal-welcome p{margin:0 0 16px;font:italic 21px Georgia,serif;color:#d6c9af}
+.welcome-enter{padding:14px 32px;border:1px solid #d6b46c;background:linear-gradient(#806134,#48351e);color:#fff0c4;font:600 19px Georgia,serif;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.royal-welcome{transition:none}}
+.purchase-dialog{width:min(820px,94vw);max-height:90vh;padding:18px;border:2px solid #b49351;background:#14212b;color:#eadbb6;box-shadow:0 18px 70px #000b;overflow:auto}
+.purchase-dialog::backdrop{background:#080d16bd;backdrop-filter:blur(4px)}
+.purchase-layout{display:grid;grid-template-columns:minmax(220px, .9fr) minmax(260px,1fr);gap:24px;align-items:center}
+.purchase-preview{height:310px;min-width:0;position:relative;background:radial-gradient(ellipse at 50% 40%,#39516a,#101a25 75%);border:1px solid #74613f;overflow:hidden}
+.purchase-preview canvas{display:block;width:100%;height:100%;touch-action:none}
+.purchase-copy h2{font:600 30px Georgia,serif;color:#f0d99e;margin:8px 0}
+.purchase-copy p{line-height:1.45}.purchase-stats,.purchase-actions{display:flex;gap:10px;flex-wrap:wrap}
+.purchase-stats span{padding:6px 9px;border:1px solid #77613b;background:#202e39}.purchase-actions{justify-content:flex-end}
+@media(max-width:600px){.purchase-layout{grid-template-columns:1fr;gap:12px}.purchase-preview{height:190px}}

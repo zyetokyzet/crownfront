@@ -25,22 +25,16 @@ function unitCard(type,owned,picked,compare){
   return `<article class="hub-unit-card ${picked?'is-picked':''} ${selected?'is-compared':''}" data-unit-type="${type}"><div class="hub-unit-art">${icon(type)}<span class="pill ${owned?'':'locked-pill'}">${owned?'Owned':'Locked'}</span></div><div class="hub-unit-copy"><div class="hub-unit-title"><div><span class="eyebrow">${groupName(pieceGroup(type))}</span><h3>${esc(t.name)}</h3></div>${picked?'<span class="owned-check" aria-label="In squad">&#10003;</span>':''}</div><p>${esc(t.desc)}</p><div class="hub-stats">${statLine(t)}</div><div class="hub-unit-skill"><span>UNIQUE SKILL</span><b>${esc(t.skill)}</b></div></div><button class="unit-card-select" data-compare-unit="${type}" aria-label="Compare ${esc(t.name)}" aria-pressed="${selected}" ${owned?'':'disabled'}></button></article>`;
 }
 function renderMenu({savedMatch,gems,rosterCount,records}){
-  const entries=[
-    ['roster','Army roster','Inspect units, outfits and squad choices','♜'],['formation','Formation','Set deployment order and squad presets','⌘'],
-    ['challenges','Challenge board','Choose a themed tactical trial','⚑'],['shop','Royal shop','Browse pieces, outfits and upgrades','◇'],
-    ['codex','Codex / field manual','Units, skills, statuses and combat rules','▤'],['records','Battle records','Review results and command history','◷'],
-    ['settings','Settings','Tune sound, camera and motion','⚙'],['credits','Credits','Creators, acknowledgements and tools','✦'],['tutorial','Quick tutorial','Practice the basics in five short lessons','➤']
-  ];
-  const wins=(records||[]).filter(m=>m.result==='Victory').length;
-  return `<section class="hub-screen hub-home">
-    <div class="home-atmosphere" aria-hidden="true"><div class="home-sun"></div><div class="home-orbit orbit-one"></div><div class="home-orbit orbit-two"></div></div>
-    <div class="home-copy"><span class="eyebrow">THE ROYAL TACTICAL ARCHIVE</span><h1>Every move<br><em>leaves a mark.</em></h1><p>Prepare your company, study the field, and lead the Crown through the next campaign.</p>
-      <div class="home-actions"><button class="primary home-play" data-hub="play">Begin campaign <span>→</span></button>${savedMatch?'<button class="quiet home-continue" data-hub="continue">Continue saved battle</button>':''}</div>
-      <div class="home-summary"><span><b>${rosterCount}</b> companions in roster</span><span><b>${wins}</b> victories recorded</span><span><b>${gems}</b> royal gems</span></div>
-    </div>
-    <div class="home-menu-wrap"><div class="home-menu-heading"><span class="eyebrow">ROYAL CHAMBER</span><span>LOCAL PROFILE · COMMANDER</span></div><nav class="home-menu" aria-label="Main menu">${entries.map(([id,title,desc,sigil],i)=>`<button class="home-menu-item" data-hub="${id}" style="--menu-index:${i}"><span class="menu-sigil" aria-hidden="true">${sigil}</span><span><b>${title}</b><small>${desc}</small></span><i aria-hidden="true">↗</i></button>`).join('')}</nav><div class="home-footer"><span>TACTICAL CHESS RPG</span><span>LOCAL SAVE · AUTOSAVED</span></div></div>
+  const primary=[['play','Campaign'],['challenges','Challenges'],['roster','Roster'],['formation','Formation'],['shop','Royal Shop'],['codex','Codex']];
+  return `<section class="hub-screen hub-home royal-home">
+    <aside class="royal-rail"><div class="royal-wordmark"><svg viewBox="0 0 120 70" aria-hidden="true"><g fill="#bd934b" stroke="#f3d58e" stroke-width="2"><path d="M18 27 35 42 44 17 60 38 76 17 85 42 102 27 94 55 26 55Z"/><path d="M25 58 Q60 49 95 58 L91 65 Q60 57 29 65Z"/><path d="M58 8h4v10h8v4H62v9h-4v-9h-8v-4h8Z"/></g><path d="m60 39 6 8-6 7-6-7Z" fill="#9b2631" stroke="#f5d58e" stroke-width="2"/></svg><strong>Crownfront</strong><span>◆ ━━━━━ ◆</span></div>
+    <nav class="royal-nav" aria-label="Main menu">${primary.map(([id,label])=>`<button data-hub="${id}">${label}${id==='roster'?` <small>${rosterCount}</small>`:''}</button>`).join('')}${savedMatch?'<button data-hub="continue">Continue battle</button>':''}</nav>
+    <div class="royal-rail-foot">TACTICAL CHESS RPG</div></aside>
+    <div class="royal-home-tools"><span class="royal-wallet">◆ ${gems.toLocaleString()}</span><button data-hub="settings" aria-label="Settings">⚙</button><button data-hub="settings" aria-label="Audio settings">♫</button></div>
+    <div class="royal-home-links"><button data-hub="records">Records</button><button data-hub="tutorial">Tutorial</button><button data-hub="credits">Credits</button></div>
   </section>`;
 }
+
 function renderSettings(hub,pausedGame=false){
   const s=hub.settings;const slider=(key,label,desc,min,max,step=1)=>`<label class="setting-row"><span class="setting-icon" aria-hidden="true">${key==='musicVolume'?'♫':key==='sfxVolume'?'◖':key==='animationSpeed'?'◌':'◉'}</span><span class="setting-copy"><b>${label}</b><small>${desc}</small></span><input type="range" min="${min}" max="${max}" step="${step}" value="${s[key]}" data-setting="${key}" aria-label="${label}"><output data-setting-value="${key}">${s[key]}${key==='musicVolume'||key==='sfxVolume'?'%':key==='animationSpeed'?'%':'%'}</output></label>`;
   return `<section class="hub-screen">${pageHead('PREFERENCES','Settings','Tune Crownfront to your room, your hands, and your pace.')}
