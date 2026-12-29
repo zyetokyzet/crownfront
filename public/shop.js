@@ -4,6 +4,7 @@ import {KING_OUTFITS} from './outfits.js';
 export const STARTER_PIECES=['queen','bastion','siege','light','dark','vanguard','phantom','shield','sapper','squire','runner','medic','guard','striker','herald'];
 export const TEMP_GEM_GRANT=1000;
 export const SHOP_CATALOG=[
+  ...['pyrequeen','tempest','flux'].map((id,i)=>({id:'piece:'+id,type:'piece',piece:id,name:TYPES[id].name,price:[1600,1050,1200][i],description:TYPES[id].desc})),
   {id:'piece:solstice',type:'piece',piece:'solstice',name:TYPES.solstice.name,price:1100,description:TYPES.solstice.desc},
   {id:'piece:duskstep',type:'piece',piece:'duskstep',name:TYPES.duskstep.name,price:1450,description:TYPES.duskstep.desc},
   {id:'piece:mirage',type:'piece',piece:'mirage',name:TYPES.mirage.name,price:1380,description:TYPES.mirage.desc},

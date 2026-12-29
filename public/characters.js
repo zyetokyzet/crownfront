@@ -1,5 +1,8 @@
 // Original, scalable full-body character illustrations.
 export const designs={
+  pyrequeen:['#e89c3c','#6e1b24','#eab898','tiara','royal'],
+  tempest:['#d4a942','#171a24','#593b2c','halo','book'],
+  flux:['#d9829c','#24223d','#cfa082','hood','runes'],
   king:['#e6b969','#70213b','#caa06c','crown','cape'],
   queen:['#f1cb82','#9d315b','#e6b68e','tiara','royal'],
   vanguard:['#b8c9dc','#9b3040','#a86d4c','helm','armor'],

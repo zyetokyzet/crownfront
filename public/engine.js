@@ -1,4 +1,7 @@
 export const TYPES = {
+  pyrequeen:{name:'Pyrequeen',hp:80,atk:19,def:3,spd:10,skill:'Cosmic Pyrokinesis',cost:7,cd:4,range:4,effect:'cosmicFire',desc:'Burn the target and nearby enemies with a burst of cosmic fire.'},
+  tempest:{name:'Tempest',hp:58,atk:13,def:2,spd:10,skill:'Chain Shock',cost:4,cd:3,range:4,effect:'chainShock',desc:'Shock and stun an enemy. The shock spreads between adjacent enemies.'},
+  flux:{name:'Flux',hp:60,atk:13,def:2,spd:11,skill:'Rose Rupture',cost:5,cd:3,range:1,effect:'rupture',desc:'Touch an enemy to burst away half their current health. Flux takes minor self damage.'},
   king: {name:'King', hp:110, atk:19, def:4, spd:10, skill:'Royal decree', cost:4, cd:3, range:2, effect:'royal', desc:'Strike a nearby enemy and shield the King.'},
   queen: {name:'Queen', hp:76, atk:19, def:2, spd:11, skill:'Crown tempest', cost:7, cd:4, range:4, effect:'area', desc:'Heavy strike and splash damage to adjacent enemies.'},
   vanguard: {name:'Vanguard Knight', hp:64, atk:15, def:3, spd:12, skill:'Rending charge', cost:3, cd:2, range:3, effect:'break', desc:'Strike and break armor. Knights bypass interception.'},
@@ -30,9 +33,9 @@ export const TYPES = {
   mirage:{name:'Mirage',hp:70,atk:14,def:2,spd:12,skill:'Living guise',cost:4,cd:3,range:99,effect:'copy',desc:'Copy a deployed piece’s appearance and unique skill. The disguise breaks when Mirage reaches 25% health.'}
 };
 export const ROSTER_GROUPS={
-  queen:['queen','warqueen','oraclequeen'],
+  queen:['queen','warqueen','oraclequeen','pyrequeen'],
   rook:['bastion','siege','bulwark','breaker','solstice'],
-  bishop:['light','dark','oracle','ember'],
+  bishop:['light','dark','oracle','ember','tempest','flux'],
   knight:['vanguard','phantom','lancer','trickster','duskstep','mirage'],
   pawn:['shield','sapper','squire','runner','medic','guard','striker','herald','archer','alchemist']
 };
@@ -319,6 +322,8 @@ export function targets(s,u,mode) {
     if(t.effect==='teleport')return field(s,1-u.side).filter(v=>v.type!=='king'||!kingProtected(s,v.side));
     if(t.effect==='optic')return field(s,1-u.side).filter(v=>
       distance(u,v)<=t.range && (v.type!=='king'||!kingProtected(s,v.side)));
+    if(['cosmicFire','chainShock'].includes(t.effect))return field(s,1-u.side).filter(v=>
+      distance(u,v)<=t.range&&(v.type!=='king'||!kingProtected(s,v.side)));
     if(['ward','shield'].includes(t.effect))return [u];
     if(t.effect==='buff')return distance(u,king(s,u.side))<=t.range?[king(s,u.side)]:[];
     const allies=['heal','buff'].includes(t.effect);
@@ -363,6 +368,30 @@ export function act(s,mode,id=null,x=null,y=null) {
     const t=u.type==='mirage'&&u.disguiseType?TYPES[u.disguiseType]:TYPES[u.type];s.energy[u.side]-=t.cost;u.cd=t.cd+1;combatFx(s,v||u,t.effect==='heal'?'heal':t.effect==='poison'?'poison':['ward','shield'].includes(t.effect)?'shield':t.effect==='copy'?'disguise':'skill',t.effect==='heal'?'Heal · '+t.skill:t.effect==='poison'?'Poison · '+t.skill:t.skill);
     log(s,u.name+' uses '+t.skill+'.','status');
     switch(t.effect){
+      case 'cosmicFire':{
+        const center={x:v.x,y:v.y};
+        for(const enemy of field(s,1-u.side).filter(a=>distance(a,center)<=1&&(a.type!=='king'||!kingProtected(s,a.side)))){
+          combatFx(s,enemy,'fire','Cosmic fire');damage(s,u,enemy,u.atk+5);
+        }
+        break;
+      }
+      case 'chainShock':{
+        const visited=new Set(),queue=[v];
+        while(queue.length){
+          const enemy=queue.shift();if(visited.has(enemy.id))continue;visited.add(enemy.id);
+          if(enemy.type==='king'&&kingProtected(s,enemy.side))continue;
+          combatFx(s,enemy,'shock','Chain shock');damage(s,u,enemy,u.atk+2);
+          if(enemy.hp>0)enemy.stun=Math.max(enemy.stun,1);
+          queue.push(...field(s,1-u.side).filter(a=>!visited.has(a.id)&&distance(a,enemy)<=1));
+        }
+        break;
+      }
+      case 'rupture':{
+        combatFx(s,v,'rose','Rose rupture');
+        v.hp=Math.max(0,v.hp-Math.ceil(v.hp/2));
+        u.hp=Math.max(1,u.hp-Math.ceil(u.maxHp*.08));
+        combatFx(s,u,'skill','Kinetic recoil');break;
+      }
       case 'optic':{
         const area=opticArea(u,v);
         opticFx(s,u,v,true);

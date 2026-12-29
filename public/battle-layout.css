@@ -16,3 +16,10 @@
  .battle .battle-grid{grid-template-columns:1fr}
  .battle .center-column,.battle .battle-sidebar{grid-column:1;grid-row:auto}
 }
+.combat-fx.fx-fire span{color:#ffcf80;border-color:#ff7725;box-shadow:0 0 24px #ff7725}
+.combat-fx.fx-shock span{color:#c1eaff;border-color:#78c8ff;box-shadow:0 0 24px #78c8ff}
+.combat-fx.fx-rose span{color:#ffc4de;border-color:#ff5ca8;box-shadow:0 0 24px #ff5ca8}
+.combat-fx.fx-rose::before,.combat-fx.fx-fire::before,.combat-fx.fx-shock::before{content:"";position:absolute;inset:-18px;border:2px solid currentColor;border-radius:50%;animation:skill-bloom .7s ease-out both;pointer-events:none}
+.combat-fx.fx-rose{color:#ff5ca8}.combat-fx.fx-fire{color:#ff7725}.combat-fx.fx-shock{color:#78c8ff}
+@keyframes skill-bloom{from{transform:scale(.25);opacity:1}to{transform:scale(2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.combat-fx::before{animation:none!important}}

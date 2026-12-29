@@ -139,7 +139,7 @@ export class ArenaScene {
     return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};
   }
   feedbackSquare(x,y,kind){
-    const colors={shield:0x89d9ff,heal:0x8fffc0,poison:0xd39bff,damage:0xff897a,stun:0xffe48a};
+    const colors={shield:0x89d9ff,heal:0x8fffc0,poison:0xd39bff,damage:0xff897a,stun:0xffe48a,fire:0xff7725,shock:0x78c8ff,rose:0xff5ca8};
     this.burst(pos(x,y),colors[kind]||0xf3d086);
   }
   bindInput(){

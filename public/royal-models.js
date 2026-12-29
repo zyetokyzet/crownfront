@@ -9,9 +9,9 @@ const ROYAL_COLORS={navy:0x142c60,blue:0x244b91,deep:0x101e43,gold:0xe0b45d,ligh
   hairLight:0xf4efff,skin:0xf0c3a9,ink:0x302844,boot:0x27263c,gem:0x2174df,
   armor:0xb9c4cb,armorShade:0x707c84};
 
-const QUEENS=new Set(['queen','warqueen','oraclequeen']);
+const QUEENS=new Set(['queen','warqueen','oraclequeen','pyrequeen']);
 const HEAVIES=new Set(['bastion','siege','breaker','bulwark','solstice']);
-const CASTERS=new Set(['light','dark','oracle','ember']);
+const CASTERS=new Set(['light','dark','oracle','ember','tempest','flux']);
 const KNIGHTS=new Set(['vanguard','lancer','phantom','trickster','duskstep','mirage']);
 
 const hairColors={vanguard:0xa84e38,phantom:0x575078,bastion:0x70503a,siege:0x708298,
@@ -25,6 +25,9 @@ const hex=s=>parseInt(s.slice(1),16);
 function shade(c,target,amount){return new THREE.Color(c).lerp(new THREE.Color(target),amount).getHex();}
 
 function palette(type,outfit='crown-regalia'){
+  if(type==='pyrequeen')return {...ROYAL_COLORS,navy:0x6e1b24,blue:0xb83227,deep:0x2b0a10,gold:0xe89c3c,lightGold:0xffd466,fur:0xf29f38,furShade:0xc45322,hair:0xd95626,hairShade:0x8c2712,hairLight:0xffbe55,skin:0xeab898,boot:0x3b1016,gem:0xff9b26,armor:0xd97a2b,armorShade:0x6e2412};
+  if(type==='tempest')return {...ROYAL_COLORS,navy:0x171a24,blue:0x293042,deep:0x0c0e14,gold:0xd4a942,lightGold:0xf5dc89,fur:0xdce6f2,furShade:0x97a8bd,hair:0xeef4fb,hairShade:0x9fb0c4,hairLight:0xffffff,skin:0x593b2c,boot:0x11141c,gem:0x78c8ff,armor:0xc4a44d,armorShade:0x5e4b1c};
+  if(type==='flux')return {...ROYAL_COLORS,navy:0x24223d,blue:0x3a3563,deep:0x121021,gold:0xd9829c,lightGold:0xffb8cf,fur:0x7a432e,furShade:0x4a2518,hair:0x2b211e,hairShade:0x140f0d,hairLight:0x5e463e,skin:0xcfa082,boot:0x1c1929,gem:0xff5ca8,armor:0x6e3d2b,armorShade:0x381d14};
   if(type==='king'){
     const looks={
       'crown-regalia':{navy:0x142c60,blue:0x244b91,deep:0x101e43,fur:0xf3e9d4,furShade:0xd5c8b6,gold:0xe0b45d,lightGold:0xffdb83,hair:0xd7d9ed,hairShade:0xa2a9ce,hairLight:0xf4efff,skin:0xf0c3a9,gem:0x2174df,armor:0xb9c4cb,armorShade:0x707c84},
@@ -887,6 +890,33 @@ export function royalModel(b,u){
     for(const leg of legs){leg.scale.x*=legWidth;leg.scale.z*=legWidth;}
   }
 
+  if(u.type==='pyrequeen'){
+    shieldPlate(body,C.gold,0,.96,.138,.17,.16,.024,true);
+    gem(body,0,.96,.158,.024,C.gem);
+    tubeLine(body,[[-.14,.80,.10],[0,.75,.14],[.14,.80,.10]],.022,C.lightGold,true);
+    cape.scale.set(1.28,1.12,1.20);
+    for(const s of [-1,1]){
+      const wing=cone(backRig,C.fur,s*.18,.18,-.04,.07,.48,5,true);wing.rotation.z=-s*.55;
+      const lock=cone(head,C.hairLight,s*.12,-.18,-.02,.055,.52,5,true);lock.rotation.x=Math.PI;lock.rotation.z=s*.26;
+    }
+  }
+  if(u.type==='tempest'){
+    cyl(body,C.gold,0,1.115,0,.086,.092,.024,1,true,10);
+    gem(body,0,1.03,.145,.020,C.gem);cape.scale.set(1.22,1.06,1.14);
+    const halo=group(head,0,.22,-.04);
+    mesh(halo,b.geo('rv2-storm-halo',()=>new THREE.TorusGeometry(.13,.012,5,12)),C.gold,true);
+    for(const s of [-1,1]){
+      const crest=cone(head,C.lightGold,s*.10,.23,-.02,.026,.19,5,true);crest.rotation.z=-s*.32;
+      const lock=cone(head,C.hair,s*.115,-.32,-.03,.052,.72,5,false);lock.rotation.x=Math.PI;
+    }
+  }
+  if(u.type==='flux'){
+    for(const s of [-1,1]){
+      const panel=shieldPlate(body,C.fur,s*.15,.72,.04,.16,.58,.020,false);panel.rotation.z=s*.16;
+    }
+    cyl(body,C.gold,0,.785,0,.134,.138,.044,.84,true,8);gem(body,0,.785,.126,.020,C.gem);
+    gem(head,0,.11,.12,.022,C.gem);
+  }
   for(const g of groups)batchRoyal(b,g,u.type);
 
   // Board pedestal ring
