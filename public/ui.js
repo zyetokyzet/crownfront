@@ -384,12 +384,16 @@ function setup(){
   }
   else app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,outfit:kingOutfit,ownedPieces,ownedOutfits,arenaPrompt});
   if(stage==='settings'){
+    app.classList.add('settings-modal-host');
+    const screen=app.querySelector('.hub-screen');
+    if(screen){screen.classList.add('settings-modal');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Crownfront settings');}
     const panels=app.querySelectorAll('.settings-columns .hub-panel');
     panels[0]?.insertAdjacentHTML('beforeend','<button class="quiet" data-reset-settings="audio">Reset audio</button>');
     panels[1]?.insertAdjacentHTML('beforeend','<button class="quiet" data-reset-settings="presentation">Reset presentation</button>');
     const panel=app.querySelector('.settings-note');
     if(panel)panel.innerHTML='<span class="eyebrow">INPUT</span><h2>Battle shortcuts</h2>'+bindingControls()+'<p>Escape always pauses the battle.</p>'+(game&&paused?'<button class="primary" data-hub="resume">Return to battle</button>':'');
   }
+  else app.classList.remove('settings-modal-host');
   if(['roster','shop','squad'].includes(stage))mountSquadronFilter(app,stage);
   presentScreen(stage==='squad'?'squad:'+group:stage);
   if(stage==='menu'){
