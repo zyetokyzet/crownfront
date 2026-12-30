@@ -309,7 +309,7 @@ export function royalModel(b,u){
   }
 
   // Chest Cuirass / Royal Placket
-  if(doomArmor||ashenKing||(isHeavy&&u.type!=='citadel')||warQueen){
+  if(doomArmor||ashenKing||(isHeavy&&!['citadel','aegis'].includes(u.type))||warQueen){
     const plateCol=doomArmor?C.armor:ashenKing?0x2e2f38:C.deep;
     const trimCol=ashenKing?C.lightGold:C.gold;
     const cuirass=shieldPlate(body,plateCol,0,.955,.108*bodyW,.225*bodyW,.225,.046,true);
@@ -417,7 +417,7 @@ export function royalModel(b,u){
       }
     }
   }else{
-    if(u.type!=='citadel'){
+    if(!['citadel','aegis'].includes(u.type)){
       for(const s of [-1,1]){
         const pCol=doomArmor?C.armor:ashenKing?C.deep:warQueen?(s===-1?C.gold:C.deep):isHeavy?C.deep:C.gold;
         const p=poly(body,pCol,s*(.182*bodyW),1.048,0,isHeavy?.125:.096,isHeavy?.095:.072,isHeavy?.115:.096,true);
@@ -538,7 +538,7 @@ export function royalModel(b,u){
   surface(head,faceFn,0,1,0,Math.PI*2,C.skin,6,10);
 
   // Clean stylized anime eyes (hidden for closed helmets)
-  const closedHelm=doomArmor||(u.type!=='citadel'&&['greathelm','visor'].includes((designs[u.type]||[])[3]));
+  const closedHelm=doomArmor||(!['citadel','aegis'].includes(u.type)&&['greathelm','visor'].includes((designs[u.type]||[])[3]));
   if(!closedHelm){
     for(const s of [-1,1]){
       poly(head,0xfff4e6,s*.044,.012,.103,.030,.016,.010);
@@ -612,7 +612,7 @@ export function royalModel(b,u){
     // Glowing ruby optic visor
     cyl(head,C.gold,0,.02,.108,.112,.112,.042,.42,true,8);
     // A single continuous red visor is assembled in the Solstice override pass.
-  }else if(isHeavy&&u.type!=='citadel'){
+  }else if(isHeavy&&!['citadel','aegis'].includes(u.type)){
     // Greathelm / Bastion crenellations
     poly(head,C.deep,0,.02,0,.128,.148,.122,true);
     box(head,C.gold,0,.028,.125,.16,.024,.018,true);
