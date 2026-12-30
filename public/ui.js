@@ -41,7 +41,7 @@ let appearance={...(KING_OUTFITS.find(item=>item.id===kingOutfit)?.colors||DEFAU
 let ownedPieces=loadSaved('crownfront.ownedPieces.v1');
 if(!Array.isArray(ownedPieces)){ownedPieces=[...STARTER_PIECES];save('crownfront.ownedPieces.v1',ownedPieces);}
 ownedPieces=ROSTER.filter(t=>ownedPieces.includes(t));
-for(const type of ['valiant','vesper','citadel'])if(!ownedPieces.includes(type))ownedPieces.push(type);
+for(const type of ['valiant','vesper','citadel','aegis','seraph','alder'])if(!ownedPieces.includes(type))ownedPieces.push(type);
 save('crownfront.ownedPieces.v1',ownedPieces);
 let ownedOutfits=loadSaved('crownfront.ownedOutfits.v1');
 if(!Array.isArray(ownedOutfits)){ownedOutfits=['crown-regalia'];save('crownfront.ownedOutfits.v1',ownedOutfits);}
