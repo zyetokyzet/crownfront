@@ -1036,7 +1036,7 @@ function batchRoyal(b,g,type){
 export function idleRoyal(root,t,weight=1){
   const rates={king:.76,queen:1.08,warqueen:.78,oraclequeen:.90,vanguard:1.35,phantom:.85,bastion:.58,siege:.72,bulwark:.50,duskstep:1.55,mirage:1.12,
     light:.86,dark:.78,shield:.82,sapper:1.6,squire:1.2,runner:1.95,medic:.92,guard:.66,striker:1.45,herald:1.08,
-    breaker:1.2,valiant:1.25,vesper:.88,citadel:.60,oracle:.82,ember:1.3,lancer:1.4,trickster:1.15,archer:1.05,alchemist:1.5};
+    breaker:1.2,valiant:1.25,vesper:.88,citadel:.60,aegis:.64,seraph:1.28,alder:.86,oracle:.82,ember:1.3,lancer:1.4,trickster:1.15,archer:1.05,alchemist:1.5};
   const p=root.userData.parts,phase=t*.001*(rates[root.userData.type]||1);
   const wave=Math.sin(phase*2),breath=Math.sin(phase*1.4);
   const flourish=Math.pow(Math.max(0,Math.sin(phase*.82)),9)*weight;
