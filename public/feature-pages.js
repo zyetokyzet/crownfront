@@ -37,11 +37,11 @@ function renderMenu({savedMatch,gems,rosterCount,records}){
 
 function renderSettings(hub,pausedGame=false){
   const s=hub.settings;const slider=(key,label,desc,min,max,step=1)=>`<label class="setting-row"><span class="setting-copy"><b>${label}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${s[key]}" data-setting="${key}" aria-label="${label}"><output data-setting-value="${key}">${s[key]}%</output></label>`;
-  return `<section class="hub-screen settings-modal"><header class="settings-modal-head"><button class="quiet" data-hub="settings-close">← Menu</button><h1>Settings</h1><span class="settings-saved">♫ &nbsp; Auto-saved</span></header>
+  return `<section class="hub-screen settings-screen"><header class="settings-modal-head"><button class="quiet" data-hub="settings-close">← Menu</button><h1>Settings</h1><span class="settings-saved">♫ &nbsp; Auto-saved</span></header><main class="settings-frame">
     <div class="settings-columns"><section class="hub-panel"><h2>♫ &nbsp; Audio</h2>${slider('musicVolume','Music','',0,100,5)}${slider('sfxVolume','Sound effects','',0,100,5)}<button class="quiet" data-hub="preview-audio">Preview sound</button></section>
     <section class="hub-panel"><h2>⚙ &nbsp; Controls &amp; comfort</h2>${slider('animationSpeed','Animation speed','',50,150,5)}${slider('cameraSensitivity','Camera sensitivity','',50,200,5)}<label class="setting-toggle"><span><b>Reduced motion</b></span><input type="checkbox" data-setting="reducedMotion" ${s.reducedMotion?'checked':''}><i aria-hidden="true"></i></label></section></div>
     <section class="settings-shortcuts"><h2>Battle shortcuts</h2><div class="settings-keybinds"></div><p>⟦ESC⟧ Always pauses battle</p></section>
-    <footer class="settings-modal-foot"><button class="quiet" data-reset-settings="all">Reset all</button><button class="primary" data-hub="settings-close">Done</button></footer>
+    <footer class="settings-modal-foot"><button class="quiet" data-reset-settings="all">Reset all</button><button class="primary" data-hub="settings-close">Done</button></footer></main>
   </section>`;
 }
 function renderRoster({ownedPieces,picks,ownedOutfits,kingOutfit,hub,stats}){

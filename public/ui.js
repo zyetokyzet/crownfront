@@ -384,17 +384,18 @@ function setup(){
   }
   else app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,outfit:kingOutfit,ownedPieces,ownedOutfits,arenaPrompt});
   if(stage==='settings'){
-    app.classList.add('settings-modal-host');
+    app.classList.remove('settings-modal-host');
     const screen=app.querySelector('.hub-screen');
-    if(screen){screen.classList.add('settings-modal');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-label','Crownfront settings');}
+    if(screen)screen.setAttribute('aria-label','Crownfront settings');
     const keys=app.querySelector('.settings-keybinds');if(keys)keys.innerHTML=bindingControls();
   }
   else app.classList.remove('settings-modal-host');
   if(['roster','shop','squad'].includes(stage))mountSquadronFilter(app,stage);
   presentScreen(stage==='squad'?'squad:'+group:stage);
-  if(stage==='menu'){
+  if(stage==='menu'||stage==='settings'){
     const host=document.createElement('div');host.className='colosseum-backdrop';
-    host.setAttribute('aria-label','Rotating colosseum view');app.querySelector('.royal-home').prepend(host);
+    host.setAttribute('aria-label','Rotating colosseum view');
+    const home=app.querySelector('.royal-home');if(home)home.prepend(host);else app.prepend(host);
     try{homeArena=mountColosseum(host);}catch{host.remove();}
   }
   if(['settings','roster','formation','challenges','codex','records','credits','tutorial','shop'].includes(stage)){
