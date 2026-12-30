@@ -970,6 +970,39 @@ export function royalModel(b,u){
     for(const side of [-1,1]){const blade=shieldPlate(hb,0xc8d4e0,side*.14,.74,0,.22,.32,.022,true);blade.rotation.z=side*.15;}
   }
 
+  // Aegis, Seraph, and Alder have dedicated silhouettes from the supplied designs.
+  if(u.type==='aegis'){
+    body.scale.set(1.04,1,1.04);
+    shieldPlate(body,C.armor,0,.95,.12,.23,.23,.045,true);
+    for(const s of [-1,1]){
+      const tower=cyl(body,C.armor,s*.22,1.06,0,.11,.12,.15,1,true,8);
+      for(let i=0;i<5;i++){const a=i*Math.PI*2/5;box(body,C.armor,s*.22+Math.sin(a)*.09,1.15,Math.cos(a)*.09,.04,.045,.04,true);}
+      cyl(body,C.gold,s*.22,.99,0,.12,.125,.02,1,true,8);
+    }
+    box(body,C.fur,0,.57,.12,.12,.31,.018,false);
+    cyl(head,C.armor,0,.10,0,.116,.114,.09,.96,true,8);
+    cyl(head,C.gold,0,.15,0,.12,.115,.04,.95,true,8);
+    const shield=group(handAnchors[0],-.03,0,.04);shieldPlate(shield,C.armor,0,.06,0,.19,.26,.04,true);gem(shield,0,.06,.04,.02,C.gem);
+  }
+  if(u.type==='seraph'){
+    shieldPlate(body,C.armor,0,.95,.12,.22,.23,.04,true);
+    cape.scale.set(1.22,1.08,1.12);
+    const tail=cone(hairSwing,C.hair,0,-.28,-.05,.08,.62,7,false);tail.rotation.x=Math.PI+.18;
+    cyl(head,C.armor,0,.115,0,.116,.11,.042,.96,true,8);
+    cone(head,C.gold,0,.20,.09,.044,.15,4,true);gem(head,0,.145,.114,.018,C.gem);
+    for(const s of [-1,1])for(let i=0;i<3;i++){const feather=cone(head,C.hairLight,s*(.125+i*.012),.14+i*.035,-.02,.022,.14-i*.02,4,true);feather.rotation.z=-s*(.5+i*.15);}
+    const blade=group(handAnchors[0],-.025,-.02,.04);cyl(blade,0x5e3c24,0,.04,0,.018,.018,.22,1,false,6);box(blade,C.gold,0,-.06,0,.28,.032,.04,true);cyl(blade,C.armor,0,-.46,0,.048,.014,.76,.28,true,6);
+  }
+  if(u.type==='alder'){
+    const robe=(v,a)=>{const r=.13+.17*v;return[Math.sin(a)*r,.74-.58*v,Math.cos(a)*r*.82];};
+    surface(body,robe,0,1,.42,Math.PI*2-.42,C.navy,5,10);
+    const capelet=cone(body,C.fur,0,1.01,0,.27,.21,10,false);capelet.scale.z=.82;
+    for(const s of [-1,1]){shieldPlate(body,C.blue,s*.085,.54,.12,.075,.42,.016,false);box(head,C.fur,s*.07,-.18,.05,.04,.4,.012,false);}
+    cyl(head,C.gold,0,.135,0,.122,.116,.042,.95,true,8);
+    const mitre=cone(head,C.navy,0,.265,.02,.122,.26,4,false);mitre.rotation.y=Math.PI/4;
+    const tome=group(body,0,.89,.175);tome.rotation.x=-.35;box(tome,C.gold,0,0,0,.17,.22,.052,true);box(tome,C.fur,0,0,.01,.15,.20,.056,false);gem(tome,0,0,.038,.024,C.gem);
+  }
+
   for(const g of groups)batchRoyal(b,g,u.type);
 
   // Board pedestal ring
