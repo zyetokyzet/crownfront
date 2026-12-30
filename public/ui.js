@@ -47,6 +47,8 @@ let ownedOutfits=loadSaved('crownfront.ownedOutfits.v1');
 if(!Array.isArray(ownedOutfits)){ownedOutfits=['crown-regalia'];save('crownfront.ownedOutfits.v1',ownedOutfits);}
 let gems=loadSaved('crownfront.gems.v1');if(!Number.isFinite(gems)){gems=1200;save('crownfront.gems.v1',gems);}
 let shopFocus='piece:pyrequeen';
+let shopView='champions';
+let shopStock='all';
 function loadRoster(){try{const v=JSON.parse(localStorage.getItem('crownfront.roster.v1'));if(Array.isArray(v))return ROSTER.filter(t=>v.includes(t)&&ownedPieces.includes(t)).slice(0,15);}catch{}return STARTER_PIECES;}
 let picks=loadRoster(), game=null, mode='move', swapPick=null, swapOut=null, timer=null;
 let view='3d', arena=null, sceneLoading=null;
@@ -375,7 +377,7 @@ function setup(){
   }
   if(stage==='roster')previewType=['king',...ROSTER].includes(hub.rosterFocus)?hub.rosterFocus:'king';
   if(arena){arena.dispose();arena=null;}
-  if(stage==='shop')app.innerHTML=renderShop({gems,ownedPieces,ownedOutfits,equipped:kingOutfit,focusId:shopFocus});
+  if(stage==='shop')app.innerHTML=renderShop({gems,ownedPieces,ownedOutfits,equipped:kingOutfit,focusId:shopFocus,shopView,shopStock});
   else if(['menu','settings','roster','formation','challenges','codex','records','credits','tutorial'].includes(stage)){
     const context={hub,ownedPieces,picks,ownedOutfits,kingOutfit,gems,stats,records:hub.records.matches,savedMatch:!!decodeMatch(localStorage.getItem(MATCH_KEY)),rosterCount:ownedPieces.length+1,pausedGame:!!(game&&paused)};
     app.innerHTML=renderHubPage(stage,context);
@@ -683,6 +685,9 @@ function activateSkillMode(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   audio.unlock();audio.play('click');
+  if(b.dataset.rosterView){hub.rosterView=b.dataset.rosterView;saveHub(hub);setup();return;}
+  if(b.dataset.shopTab){shopView=b.dataset.shopTab;shopStock='all';setup();return;}
+  if(b.dataset.shopStock){shopStock=b.dataset.shopStock;setup();return;}
   if(b.dataset.shopFocus){shopFocus=b.dataset.shopFocus;setup();return;}
   if(b.dataset.codexUnit){hub.codexFocus=b.dataset.codexUnit;saveHub(hub);setup();return;}
   if(b.dataset.rosterFilter){

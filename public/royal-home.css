@@ -486,3 +486,261 @@ body:has(.shop-screen.royal-page) #selectionWallet{display:none}
  .shop-inspect-art{height:24vh}
  .royal-page:has(.codex-tabs) .codex-content{height:calc(100dvh - 252px)}
 }
+
+/* Challenge board reference pass */
+body:has(.challenge-board-screen) .page-arena-backdrop canvas{opacity:.82}
+body:has(.challenge-board-screen) .page-arena-backdrop:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#090e1888,#090e1852 42%,#090e1875);pointer-events:none}
+.challenge-board-screen>.hub-page-head{min-height:68px;background:linear-gradient(90deg,#111923ac,#10192342);border:0;border-bottom:1px solid #c09a5366;box-shadow:none}
+.challenge-board-screen>.hub-page-head>div{display:flex;align-items:center}
+.challenge-board-screen>.hub-page-head h1{font-size:clamp(26px,2.7vw,38px);letter-spacing:.015em;text-shadow:0 2px 8px #000b}
+.challenge-board-screen>.hub-page-head>button{font-size:0;min-width:100px;border:2px solid #9f8352;background:linear-gradient(#263440,#111b24);color:#edd7a4}
+.challenge-board-screen>.hub-page-head>button:after{content:"← MENU";font:600 14px Georgia,serif}
+.royal-page.challenge-board-screen{height:calc(100dvh - 70px);padding:0 28px 12px;gap:10px}
+.challenge-board-screen .challenge-grid{gap:16px}
+.challenge-board-screen .challenge-card{padding:24px 16px 14px;border:2px solid #726243;background:linear-gradient(145deg,#182633f5,#101923f8 68%,#131d26f7);box-shadow:inset 0 0 0 3px #202b32,inset 0 0 24px #060a10a8,0 10px 28px #0008}
+.challenge-board-screen .challenge-card:before{content:"";position:absolute;inset:5px;border:1px solid #a78a514d;pointer-events:none}
+.challenge-board-screen .challenge-card:after{content:"✦";position:absolute;right:8px;bottom:4px;color:#c6a25b55;font-size:13px}
+.challenge-board-screen .challenge-card.is-selected{border-color:#e6bf68;box-shadow:inset 0 0 0 3px #6b552d,inset 0 0 0 5px #d5b45e,0 0 23px #e0b75255,0 10px 28px #0008}
+.challenge-board-screen .challenge-rank{top:-1px;padding:4px 20px 5px;border:1px solid #d2af66;background:linear-gradient(#877044,#392d1e);box-shadow:0 3px 8px #0008;font-size:12px;letter-spacing:.04em}
+.challenge-board-screen .challenge-card:nth-child(3) .challenge-rank{background:linear-gradient(#657583,#283544);border-color:#aebdca}
+.challenge-board-screen .challenge-card:nth-child(4) .challenge-rank{background:linear-gradient(#913c35,#421f25);border-color:#d89073}
+.challenge-board-screen .challenge-mark{height:clamp(86px,14vh,126px);margin:8px 0 2px;background:radial-gradient(ellipse,#d6ad5c24,transparent 70%)}
+.challenge-medallion{position:relative;display:grid;place-items:center;width:clamp(76px,8vw,108px);aspect-ratio:1;border:3px solid #c3a25d;border-radius:50%;background:radial-gradient(circle at 35% 25%,#d9c98f,#74603b 56%,#17232d 62%);box-shadow:inset 0 0 0 5px #1b2832,inset 0 0 0 7px #ad8d4c,0 5px 14px #0009;color:#ead9a9;text-shadow:0 2px 2px #352714}
+.challenge-medallion:before{content:"";position:absolute;inset:10%;border:1px solid #e1c77e;border-radius:50%;opacity:.7}
+.challenge-medallion i{font:normal clamp(44px,5.2vw,72px)/1 Georgia,serif}
+.challenge-board-screen .challenge-card:nth-child(3) .challenge-medallion{background:radial-gradient(circle at 35% 25%,#d9f6ff,#5a91ad 55%,#14263b 64%);border-color:#b9e4ee;color:#d8f4ff}
+.challenge-board-screen .challenge-card:nth-child(4) .challenge-medallion{background:radial-gradient(circle at 35% 25%,#e9c484,#8e4230 55%,#25141b 64%);border-color:#ddb66c;color:#ffe0a0}
+.challenge-board-screen .challenge-card h2{padding-bottom:8px;border-bottom:1px solid #b3955a55;font-size:clamp(14px,1.35vw,20px);white-space:nowrap}
+.challenge-board-screen .challenge-rule{display:none}
+.challenge-board-screen .challenge-detail{margin-top:9px}
+.challenge-board-screen .challenge-detail b{font-size:12px;font-weight:500;color:#e4e1d7}
+.challenge-board-screen .modifier-list span{border-radius:14px;background:#69727a4a;border-color:#8e918c;color:#d7d4ca}
+.challenge-board-screen .challenge-reward{position:relative;display:flex;align-items:center;justify-content:center;align-self:stretch;padding:6px 10px;border:0;border-top:1px solid #ab8d544d;border-bottom:1px solid #ab8d544d;background:transparent;font:600 14px Georgia,serif;color:#eee0bb}
+.challenge-board-screen .challenge-reward i{color:#79bfd5;font-style:normal;text-shadow:0 0 6px #69c6ed88}
+.challenge-board-screen .challenge-card footer{gap:7px;padding-top:7px}
+.challenge-board-screen .challenge-card footer button{min-height:38px;border:2px solid #9c7137;outline:1px solid #49351f;outline-offset:-5px;background:linear-gradient(#c38d49,#74411f 58%,#4e2d1c);box-shadow:inset 0 1px #ffdc92,0 3px 8px #0008;color:#f8e3b5;font:600 14px Georgia,serif}
+.challenge-board-screen .challenge-card footer .challenge-selected-button{border:0;outline:0;background:linear-gradient(90deg,#c69b52,#f2d68b 48%,#bd8840);clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);color:#342315;text-transform:uppercase}
+.challenge-board-screen .challenge-launch{min-height:58px;padding:6px 12px!important;border:2px solid #907443;background:linear-gradient(90deg,#16222d,#101922);box-shadow:inset 0 0 0 3px #1e2b34,0 6px 16px #0007}
+.challenge-board-screen .challenge-launch>div{display:flex;align-items:center;gap:14px}
+.challenge-board-screen .challenge-launch .eyebrow{font:600 15px Georgia,serif;color:#e9d5a7;letter-spacing:0}
+.challenge-board-screen .challenge-launch>div>b{font:600 15px Georgia,serif;color:#e7d9bb}
+.challenge-board-screen .challenge-launch>button{min-width:200px;min-height:40px;border:2px solid #a57c3f;outline:1px solid #4e371e;outline-offset:-5px;background:linear-gradient(#d9b96c,#956128);color:#fff0ce;font:600 15px Georgia,serif;text-transform:uppercase}
+@media(max-width:1199px){.royal-page.challenge-board-screen{height:auto;min-height:calc(100dvh - 70px);padding-inline:16px}.challenge-board-screen .challenge-grid{gap:12px}}
+@media(max-width:760px){.challenge-board-screen>.hub-page-head{min-height:58px}.challenge-board-screen .challenge-launch>div{align-items:flex-start;flex-direction:column;gap:3px}.challenge-board-screen .challenge-launch>button{width:100%;min-width:0}}
+
+/* Final challenge composition: compact header over the arena, short trial cards. */
+body:has(.challenge-board-screen) .topbar{position:absolute;inset:12px 24px auto auto;width:auto;height:42px;min-height:42px;padding:0;background:transparent;border:0;box-shadow:none;z-index:12}
+body:has(.challenge-board-screen) .topbar .header-right{width:auto;gap:8px}
+body:has(.challenge-board-screen) .topbar .selection-tools{display:flex;gap:8px}
+body:has(.challenge-board-screen) .topbar .selection-tools>*{min-height:38px;padding:5px 10px;border:1px solid #ad8a50;background:#111c28db;color:#f0dfb4;box-shadow:0 3px 8px #0007}
+body:has(.challenge-board-screen) .page-arena-backdrop canvas{opacity:1}
+body:has(.challenge-board-screen) .page-arena-backdrop:after{background:linear-gradient(180deg,#0a10122e,#090e1820 46%,#090e184c)}
+.royal-page.challenge-board-screen{height:100dvh;padding:18px 3.4vw 32px;gap:0}
+.challenge-board-screen>.hub-page-head{height:54px;min-height:54px;padding:0 0 8px;background:linear-gradient(90deg,#11192375,transparent 72%);border:0}
+.challenge-board-screen>.hub-page-head>div{flex:1}
+.challenge-board-screen>.hub-page-head h1{font-size:clamp(30px,2.65vw,40px)}
+.challenge-board-screen>.hub-page-head>button{min-width:94px;height:38px}
+.challenge-board-screen .challenge-grid{height:clamp(410px,57.8vh,470px);margin-top:clamp(62px,13.5vh,104px);flex:none;gap:16px}
+.challenge-board-screen .challenge-card{padding:24px 16px 14px}
+.challenge-board-screen .challenge-mark{height:clamp(92px,13vh,108px);margin:10px 0 10px}
+.challenge-medallion{width:clamp(76px,7.1vw,96px);border-radius:16% 16% 48% 48%;clip-path:polygon(50% 0,94% 16%,90% 70%,50% 100%,10% 70%,6% 16%);background:radial-gradient(circle at 35% 25%,#d9c98f,#74603b 60%,#17232d 70%);box-shadow:inset 0 0 0 5px #1b2832,inset 0 0 0 7px #ad8d4c,0 5px 14px #0009}
+.challenge-medallion:before{inset:9%;border-radius:inherit;clip-path:inherit}
+.challenge-medallion i{font-size:clamp(42px,4.2vw,58px)}
+.challenge-board-screen .challenge-card:nth-child(3) .challenge-medallion{background:radial-gradient(circle at 35% 25%,#d9f6ff,#5a91ad 60%,#14263b 70%)}
+.challenge-board-screen .challenge-card:nth-child(4) .challenge-medallion{background:radial-gradient(circle at 35% 25%,#e9c484,#8e4230 60%,#25141b 70%)}
+.challenge-board-screen .challenge-card h2{margin:0;padding-bottom:10px;font-size:clamp(15px,1.45vw,21px);line-height:1.15}
+.challenge-board-screen .challenge-detail{margin-top:9px}
+.challenge-board-screen .challenge-card footer{padding-top:6px}
+.challenge-board-screen .challenge-launch{min-height:58px;margin-top:clamp(34px,6.8vh,52px)}
+@media(max-width:1199px){.royal-page.challenge-board-screen{height:auto;min-height:100dvh;padding:18px 16px 20px}.challenge-board-screen .challenge-grid{height:auto;margin-top:52px;flex:none}.challenge-board-screen .challenge-card{min-height:400px}.challenge-board-screen .challenge-launch{margin-top:18px}}
+@media(max-width:760px){body:has(.challenge-board-screen) .topbar{inset:8px 8px auto auto}.royal-page.challenge-board-screen{padding:58px 12px 14px}.challenge-board-screen>.hub-page-head{height:50px;min-height:50px}.challenge-board-screen .challenge-grid{margin-top:24px}.challenge-board-screen .challenge-card{min-height:360px}.challenge-board-screen .challenge-launch{margin-top:14px}}
+body:has(.challenge-board-screen){overflow:hidden}
+body:has(.challenge-board-screen) main{height:100dvh;min-height:0;padding:0!important;overflow:hidden}
+body:has(.challenge-board-screen) .page-arena-backdrop:after{background:radial-gradient(ellipse at 50% 10%,#ffd07a22,transparent 48%),linear-gradient(180deg,#0a12284d,#090e1844 52%,#090e1860)}
+.challenge-board-screen .challenge-medallion{width:clamp(98px,8.2vw,112px)}
+.challenge-board-screen .challenge-mark{height:clamp(116px,16vh,128px);margin:6px 0 8px}
+.challenge-board-screen .challenge-launch>div{flex:1;min-width:0;justify-content:flex-start;white-space:nowrap}
+.challenge-board-screen .challenge-launch .eyebrow{margin:0}
+@media(max-width:1199px){.challenge-board-screen .challenge-launch>div{flex:0 1 auto;white-space:normal}}
+.royal-page.challenge-board-screen:has(.challenge-grid) .challenge-mark{height:104px;min-height:104px;margin:6px 0 12px}
+.royal-page.challenge-board-screen:has(.challenge-grid) .modifier-list{margin-top:18px}
+.royal-page.challenge-board-screen:has(.challenge-grid) .challenge-card .modifier-list{transform:translateY(8px)}
+.challenge-board-screen .challenge-card h2{margin-top:8px}
+.challenge-board-screen .modifier-list{margin-top:18px}
+.challenge-board-screen .challenge-detail b{line-height:1.45}
+body:has(.challenge-board-screen) .page-arena-backdrop canvas{filter:brightness(.86) saturate(.86)}
+.royal-page.challenge-board-screen .challenge-launch>div{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
+@media(max-width:760px){.royal-page.challenge-board-screen .challenge-launch>div{align-items:flex-start;flex-direction:column;gap:3px}}
+
+/* Army roster, Royal Shop, and Codex reference layouts */
+@media(min-width:1200px){
+ body:has(.roster-screen) main,body:has(.codex-screen) main{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0!important;overflow:hidden}
+ body:has(.roster-screen) .topbar,body:has(.codex-screen) .topbar{position:absolute;inset:12px 24px auto auto;width:auto;height:40px;min-height:40px;padding:0;background:transparent;border:0;box-shadow:none;z-index:12}
+ body:has(.roster-screen) .topbar .header-right,body:has(.codex-screen) .topbar .header-right{width:auto;gap:8px}
+ body:has(.roster-screen) .topbar .selection-tools,body:has(.codex-screen) .topbar .selection-tools{display:flex;gap:8px}
+ body:has(.roster-screen) .topbar .selection-tools>*,body:has(.codex-screen) .topbar .selection-tools>*{min-height:38px;padding:5px 10px;border:1px solid #ad8a50;background:#111c28e8;color:#f0dfb4;box-shadow:0 3px 8px #0007}
+ .roster-screen.royal-page,.codex-screen.royal-page{position:relative;width:100%;height:100dvh;min-height:0;padding:76px 28px 20px;overflow:hidden}
+ .roster-screen>.hub-page-head,.codex-screen>.hub-page-head{position:absolute;top:10px;left:28px;right:auto;width:auto;height:46px;min-height:46px;margin:0;padding:0;display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:18px;background:none;border:0;box-shadow:none;z-index:10}
+ .roster-screen>.hub-page-head>button,.codex-screen>.hub-page-head>button{height:38px;min-width:94px}
+ .roster-screen>.hub-page-head h1,.codex-screen>.hub-page-head h1{font-size:clamp(26px,2vw,34px)}
+ .roster-tabs{position:absolute;top:12px;left:356px;z-index:11;display:flex;gap:8px}
+ .roster-tabs button,.shop-tabs button{min-height:38px;padding:7px 14px;border:1px solid #8f7749;background:linear-gradient(#26343e,#131d26);color:#e9d7aa;font:600 14px Georgia,serif;text-transform:uppercase;cursor:pointer}
+ .roster-tabs button.active,.shop-tabs button.active{border-color:#efd080;background:linear-gradient(#e7cf90,#ad823d);color:#211a10;box-shadow:0 0 14px #e7c16d66}
+ .roster-tabs small,.shop-tabs small{margin-left:4px;font-size:10px;color:inherit}
+ .roster-screen .roster-showcase{height:calc(100dvh - 104px);min-height:0;grid-template-columns:minmax(310px,34%) minmax(0,1fr) minmax(300px,27%);gap:12px}
+ .roster-screen .roster-catalog,.roster-screen .roster-preview,.roster-screen .roster-inspect{padding:11px;background:linear-gradient(145deg,#172530f5,#101923f8);border-color:#9d8352}
+ .roster-screen .roster-filters{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:2px 2px 10px}
+ .roster-screen .roster-filters>div{flex:none;gap:4px;margin:0}
+ .roster-screen .roster-filters button{display:grid;place-items:center;min-width:32px;width:34px;height:34px;padding:2px;font:20px Georgia,serif;color:#e4ca8a}
+ .roster-screen .roster-filters button:last-child{width:auto;padding:2px 9px;font:600 11px system-ui,sans-serif}
+ .roster-screen .squadron-filter{display:flex;align-items:center;gap:8px;flex:none;margin:7px 0 2px;padding:0;background:none;border:0}
+ .roster-screen .squadron-filter label{display:flex;align-items:center;gap:8px;color:#ead49d;font-size:11px}
+ .roster-screen .squadron-filter select{height:34px;padding:4px 9px;border:1px solid #526476;background:#1b2934;color:#e8dfca}
+ .roster-screen .squadron-filter [role=status]{color:#aebac6;font-size:10px}
+ .roster-screen .hub-unit-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding-top:8px}
+ .roster-screen .hub-unit-card{padding:5px;background:linear-gradient(160deg,#1b2934,#121c27);border-color:#796743;box-shadow:inset 0 0 0 2px #17232c}
+ .roster-screen .hub-unit-art{height:clamp(84px,12.5vh,112px);border:1px solid #596777;background:radial-gradient(ellipse at 50% 86%,#c8a45c35,transparent 58%),linear-gradient(150deg,#273b52,#15212d)}
+ .roster-screen .hub-unit-art img{height:92%;max-width:88%;object-fit:contain}
+ .roster-screen .hub-unit-art .pill{top:5px;left:5px;padding:3px 5px;font-size:8px}
+ .roster-screen .hub-unit-title h3{margin:4px 0 0;font-size:12px}
+ .roster-screen .roster-model-stage{background:radial-gradient(ellipse at 50% 78%,#d8b56651,transparent 48%),linear-gradient(160deg,#24364a,#111923 78%)}
+ .roster-screen .roster-preview-tools button{min-height:38px;padding-inline:13px}
+ .roster-screen .roster-inspect{gap:10px;padding:14px}
+ .roster-screen .roster-inspect h2{margin:0;text-transform:uppercase;font-size:clamp(26px,2.2vw,38px)}
+ .roster-screen .roster-lineage{margin:-5px 0 0}
+ .roster-screen .roster-inspect .hub-stats{margin:2px 0 4px}
+ .roster-screen .roster-inspect .hub-stats>span{min-height:42px;align-items:center;padding:8px 10px;background:#202e39;border-radius:7px;color:#c6d0d9}
+ .roster-screen .roster-inspect .hub-stats b{color:#f1e8d1}
+ .roster-screen .hub-unit-skill{position:relative;padding:13px 13px 13px 68px!important;min-height:88px}
+ .roster-screen .roster-inspect>.hub-unit-skill{display:block}
+ .roster-screen .hub-unit-skill:before{content:'⚔';position:absolute;left:12px;top:14px;display:grid;place-items:center;width:42px;height:42px;border:2px solid #a88a50;background:linear-gradient(145deg,#5d482e,#1a2731);color:#e8cd87;font:25px Georgia,serif}
+ .roster-screen .roster-compare{border-radius:8px}
+ .roster-screen .roster-compare article{align-items:center;padding:7px 2px;border-top:1px solid #ffffff18}
+ .roster-screen .roster-compare article small{color:#d0c49f}
+ .roster-screen .roster-inspect>.primary{margin-top:auto;min-height:46px;font:600 17px Georgia,serif;text-transform:uppercase}
+ .roster-screen .outfit-inventory,.roster-screen>.hub-panel:not(.outfit-inventory){display:none}
+ .roster-screen.roster-view-outfits .roster-showcase,.roster-screen.roster-view-promotions .roster-showcase{display:none}
+ .roster-screen.roster-view-outfits .outfit-inventory{display:block;height:calc(100dvh - 104px);margin:0;overflow:auto;padding:18px;background:linear-gradient(145deg,#172530f5,#101923f8);border:1px solid #9d8352}
+ .roster-screen.roster-view-outfits .outfit-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .roster-screen.roster-view-outfits .outfit-row{min-height:82px;padding:12px;background:#121e29;border:1px solid #75633f}
+ .roster-screen.roster-view-promotions>.hub-panel:not(.outfit-inventory){display:block;min-height:320px;padding:20px;background:linear-gradient(145deg,#172530f5,#101923f8)}
+ .roster-screen.roster-view-promotions .development-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .shop-screen{position:relative;width:100%;height:100dvh;min-height:0;padding:12px 28px 20px;overflow:hidden}
+ .shop-heading{height:48px;min-height:48px;margin:0 0 12px;padding:0;display:flex;align-items:center;background:none;border:0;box-shadow:none}
+ .shop-title-row{display:flex;align-items:center;gap:18px;min-width:0}
+ .shop-back{height:38px;min-width:94px;font:600 14px Georgia,serif!important}
+ .shop-heading h1{margin:0!important;font-size:clamp(26px,2vw,34px)!important}
+ .shop-tabs{display:flex;gap:8px;margin-left:4px}
+ .shop-tabs button{min-height:36px;padding:6px 12px;font-size:12px}
+ .shop-heading .gem-wallet{position:fixed;top:12px;right:152px;min-width:0;padding:4px 10px;gap:8px;background:#111c28e8;z-index:13}
+ .shop-heading .gem-glyph{font-size:24px}
+ .shop-heading .gem-wallet strong{font-size:17px}
+ .shop-heading .gem-wallet #freeGems,.shop-heading .gem-test-label{display:none}
+ .shop-close{display:none}
+ .shop-columns{height:calc(100dvh - 84px);grid-template-columns:minmax(0,1.55fr) minmax(310px,.78fr);gap:14px;margin:0}
+ .shop-catalog,.shop-inspect{min-height:0;overflow:hidden;padding:12px;background:linear-gradient(145deg,#172530f5,#101923f8);border:1px solid #9d8352;box-shadow:inset 0 0 0 4px #182530,0 8px 24px #0005}
+ .shop-catalog{display:flex;flex-direction:column}
+ .shop-section-head{flex:none;align-items:center;margin:0 0 9px;padding:1px 3px 8px;border-bottom:1px solid #806941}
+ .shop-section-head h2{margin:1px 0 0;font:600 21px Georgia,serif!important;color:#ecd49c}
+ .shop-stock{display:flex;gap:5px}
+ .shop-stock button{min-height:32px;padding:5px 10px;border:1px solid #4a5d6c;background:#1b2934;color:#d8d2c5;font-size:11px;cursor:pointer}
+ .shop-stock button.active{border-color:#dfbd6d;background:#95723a;color:#fff0c8}
+ .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:9px;overflow:auto;padding:2px 3px 8px}
+ .shop-item{min-width:0;background:linear-gradient(160deg,#1c2a35,#111b25);border-color:#746344;box-shadow:inset 0 0 0 2px #17232c}
+ .shop-item[hidden]{display:none!important}
+ .shop-screen[data-shop-view="champions"] .shop-item[data-shop-category="skins"],.shop-screen[data-shop-view="skins"] .shop-item[data-shop-category="champions"]{display:none}
+ .shop-screen[data-shop-stock="owned"] .shop-item[data-owned="false"],.shop-screen[data-shop-stock="unowned"] .shop-item[data-owned="true"]{display:none}
+ .shop-item.is-focused{border:2px solid #f0cb72;box-shadow:0 0 18px #e2bb5a55,inset 0 0 0 2px #5c492b}
+ .shop-item-art{height:clamp(142px,19vh,174px);place-items:center;overflow:hidden}
+ .shop-item-art img{height:95%;max-width:90%;object-fit:contain}
+ .shop-ribbon{top:7px;left:7px;padding:4px 6px;border:1px solid #ad8a50;background:#17212be8;color:#e9d394}
+ .shop-item-copy{display:grid;justify-items:center;gap:5px;padding:7px 6px 9px;border-top:1px solid #ffffff18}
+ .shop-item-copy>strong{font:600 16px Georgia,serif;color:#efd89f}
+ .shop-item-copy .shop-price{font:700 14px Georgia,serif;color:#e9d298}
+ .shop-inspect{justify-content:flex-start;gap:8px;padding:12px;text-align:center}
+ .shop-inspect-art{flex:none;height:clamp(190px,34vh,280px);background:radial-gradient(ellipse at 50% 85%,#d4b26442,transparent 60%),linear-gradient(150deg,#26384a,#101923)}
+ .shop-inspect-art img{height:100%;width:100%;object-fit:contain}
+ .shop-inspect h2{font:600 clamp(25px,2vw,33px) Georgia,serif;text-transform:uppercase}
+ .shop-inspect>.eyebrow{margin-top:-8px;color:#c6ac70}
+ .shop-skill{min-height:80px;padding:10px 12px;background:#1a2833}
+ .shop-skill b{font:600 15px Georgia,serif;color:#ead39b;text-transform:uppercase}
+ .shop-skill p{margin:5px 0 0;color:#c3ccd3;font-size:12px;line-height:1.35}
+ .shop-inspect>.shop-price{padding:8px;border:1px solid #75633f;background:#282d2d;font:700 15px Georgia,serif}
+ .shop-inspect>.primary{min-height:42px;margin-top:auto;border:2px solid #a57c3f;outline:1px solid #4e371e;outline-offset:-5px;background:linear-gradient(#d9b96c,#956128);color:#fff0ce;font:600 16px Georgia,serif;text-transform:uppercase}
+ .shop-inventory{display:none}
+ .shop-screen[data-shop-view="owned"] .shop-grid{display:none}
+ .shop-screen[data-shop-view="owned"] .shop-inventory{display:block;flex:1;min-height:0;max-height:none;overflow:auto;padding:10px;border:1px solid #796744;background:#101a25}
+ .shop-screen[data-shop-view="owned"] .shop-inventory summary{height:38px}
+ .shop-screen[data-shop-view="owned"] .shop-inventory .inventory-list{max-height:none}
+ .shop-screen[data-shop-view="owned"] .shop-inventory .inventory-item{padding:6px 8px}
+ .shop-screen .shop-footer{display:none}
+ .codex-screen.royal-page{padding-top:76px}
+ .codex-screen>.hub-page-head{right:28px}
+ .codex-screen .codex-tabs{position:absolute;top:12px;left:356px;right:300px;display:flex;gap:7px;height:38px;margin:0;padding:0;background:none;border:0;box-shadow:none}
+ .royal-page.codex-screen:has(.codex-tabs) .codex-tabs{position:absolute;top:12px;left:260px;right:260px;width:auto;height:38px;margin:0;padding:0}
+ .codex-screen .codex-tabs button{min-height:38px;padding:7px 12px;border:1px solid #8f7749;background:linear-gradient(#26343e,#131d26);color:#e9d7aa;font:600 12px Georgia,serif;text-transform:uppercase}
+ .codex-screen .codex-tabs button.active{border-color:#efd080;background:linear-gradient(#e7cf90,#ad823d);color:#211a10;box-shadow:0 0 14px #e7c16d66}
+ .codex-screen .codex-content{height:calc(100dvh - 104px);min-height:0;padding:12px;overflow:hidden;background:linear-gradient(145deg,#172530f5,#101923f8);border:1px solid #9d8352}
+ .royal-page.codex-screen:has(.codex-tabs) .codex-content{height:calc(100dvh - 152px)}
+ .codex-unit-browser{height:100%;grid-template-columns:minmax(320px,.8fr) minmax(0,1.2fr);gap:12px}
+ .codex-library{border-color:#786746;background:#121e29}
+ .codex-search{margin:9px;padding-left:10px}
+ .codex-piece-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 9px 9px}
+ .codex-piece-list .codex-unit{min-height:58px;padding:5px 7px;border:1px solid #5b6875;background:linear-gradient(135deg,#1e2d39,#131e29)}
+ .codex-piece-list .codex-unit.is-active{border-color:#edca75;background:linear-gradient(100deg,#5d482846,#192734);box-shadow:0 0 13px #dfba5a38}
+ .codex-piece-list .codex-unit img{width:34px;height:40px}
+ .codex-entry{display:grid;grid-template-rows:minmax(0,.95fr) minmax(0,1fr);gap:10px;padding:10px;border-color:#85724d;background:linear-gradient(145deg,#1c2a35,#121c26)}
+ .codex-entry-hero{grid-template-columns:minmax(155px,.76fr) minmax(0,1.24fr);gap:14px}
+ .codex-entry-art{height:100%;min-height:0;background:radial-gradient(ellipse at 50% 82%,#d4b26445,transparent 58%),linear-gradient(145deg,#27394a,#111923)}
+ .codex-entry-art img{height:92%;width:84%;object-fit:contain}
+ .codex-entry-summary h2{font-size:clamp(28px,2.5vw,42px)}
+ .codex-entry-summary>p{font-size:13px;line-height:1.4}
+ .codex-stat-grid>div{min-height:54px;align-content:center}
+ .codex-entry-lower{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:10px}
+ .codex-movement,.codex-skill{border-color:#586877;background:#14212b}
+ .codex-range-grid{width:min(100%,min(28vh,230px))}
+ .codex-range-grid i.range-active{background:#c2a35c;color:#fff1c5;font:700 16px Georgia,serif}
+ .codex-range-grid i.range-piece{background:#e4d39d;color:#674b19;font-size:22px}
+ .codex-skill-emblem{border-color:#c7a65f;color:#f3d587}
+ .codex-article-grid,.codex-status-grid{height:100%;overflow:auto}
+}
+@media(max-width:1199px){
+ .roster-screen.royal-page{padding-top:66px}
+ .roster-tabs{display:flex;gap:5px;margin:-6px 0 10px}
+ .roster-screen.roster-view-outfits .roster-showcase,.roster-screen.roster-view-promotions .roster-showcase{display:none}
+ .roster-screen.roster-view-units .outfit-inventory,.roster-screen.roster-view-units>.hub-panel:not(.outfit-inventory),.roster-screen.roster-view-outfits>.hub-panel:not(.outfit-inventory),.roster-screen.roster-view-promotions .outfit-inventory{display:none}
+ .shop-heading{align-items:center;flex-wrap:wrap;height:auto;min-height:58px}
+ .shop-title-row{flex-wrap:wrap}
+ .shop-heading .gem-wallet{display:none}
+ .shop-columns{grid-template-columns:minmax(0,1fr) minmax(260px,.75fr)}
+ .shop-catalog,.shop-inspect{min-height:0}
+ .codex-screen.royal-page{padding-top:66px}
+ .codex-screen .codex-tabs{display:flex;flex-wrap:wrap;margin:0 0 10px}
+ .codex-screen .codex-content{height:auto;min-height:calc(100dvh - 170px)}
+}
+@media(max-width:760px){
+ .roster-screen.royal-page{height:auto;min-height:100dvh;overflow:visible;padding:64px 12px 16px}
+ .roster-tabs{overflow:auto;white-space:nowrap}
+ .roster-showcase{display:flex;flex-direction:column;height:auto}
+ .roster-catalog{max-height:55vh}
+ .roster-preview{min-height:460px}
+ .roster-screen .roster-inspect{display:flex;min-height:0}
+ .roster-screen.roster-view-outfits .outfit-inventory,.roster-screen.roster-view-promotions>.hub-panel:not(.outfit-inventory){display:block;height:auto}
+ .roster-screen.roster-view-outfits .outfit-list,.roster-screen.roster-view-promotions .development-grid{grid-template-columns:1fr}
+ .shop-screen{height:auto;min-height:100dvh;padding:62px 12px 16px;overflow:visible}
+ .shop-title-row{gap:7px}
+ .shop-tabs{width:100%;margin:0;overflow:auto}
+ .shop-columns{height:auto;display:flex;flex-direction:column}
+ .shop-catalog{min-height:520px}
+ .shop-inspect{display:flex;min-height:450px}
+ .shop-item-art{height:clamp(120px,22vh,165px)}
+ .codex-screen.royal-page{padding:62px 12px 16px}
+ .codex-screen .codex-tabs{gap:4px}
+ .codex-screen .codex-tabs button{padding:6px 8px}
+ .codex-unit-browser{display:flex;flex-direction:column;height:auto}
+ .codex-library{max-height:48vh}
+ .codex-entry{min-height:760px}
+ .codex-entry-hero{grid-template-columns:1fr}
+ .codex-entry-art{height:220px}
+ .codex-entry-lower{grid-template-columns:1fr}
+}
