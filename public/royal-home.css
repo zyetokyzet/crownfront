@@ -476,6 +476,15 @@ body:has(.shop-screen.royal-page) #selectionWallet{display:none}
  .royal-page:has(.formation-columns) .formation-columns>.hub-panel{max-height:none}
  .formation-list{max-height:60vh}
 }
+
+/* Shared Campaign Menu button treatment across every page return control. */
+.royal-page>.hub-page-head>button,.shop-screen .shop-back{min-height:38px;min-width:102px;padding:6px 12px;border:1px solid #a78a54;border-radius:4px;background:linear-gradient(180deg,#263747,#172432 58%,#111c28);box-shadow:inset 0 1px #ffffff22,0 2px 5px #0008;color:#f0d99f;font:600 14px Georgia,serif;text-transform:uppercase;white-space:nowrap}
+.royal-page>.hub-page-head>button:hover,.shop-screen .shop-back:hover{border-color:#e1c174;background:linear-gradient(180deg,#384657,#1b2937 58%,#111c28);color:#ffe7aa}
+@media(min-width:1200px){.roster-tabs{left:445px}}
+@media(max-width:1199px){.roster-tabs{position:relative;top:auto;left:auto;margin:0 0 10px;align-self:flex-start}.shop-screen{height:100dvh;min-height:0;overflow:hidden}.shop-columns{height:calc(100dvh - 150px);min-height:0}.shop-catalog{height:100%;min-height:0}.shop-grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}.shop-screen[data-shop-view="owned"] .shop-inventory{flex:1;min-height:0;overflow-y:auto}}
+@media(max-width:760px){.shop-screen{height:auto;min-height:100dvh;overflow:visible}.shop-columns{height:auto;min-height:0}.shop-catalog{height:68vh;min-height:420px;max-height:680px}.shop-grid{min-height:0;overflow-y:auto}}
+.shop-catalog .shop-grid{display:grid;max-height:calc(100dvh - 315px);min-height:0;overflow-y:auto!important;overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-width:760px){.shop-catalog .shop-grid{max-height:calc(68vh - 145px)}}
 @media(max-height:760px) and (min-width:1200px){
  .royal-page:has(.challenge-grid){height:calc(100dvh - 70px);gap:8px}
  .royal-page:has(.challenge-grid) .challenge-mark{height:76px}
@@ -582,6 +591,8 @@ body:has(.challenge-board-screen) .page-arena-backdrop canvas{filter:brightness(
  .roster-screen.royal-page,.codex-screen.royal-page{position:relative;width:100%;height:100dvh;min-height:0;padding:76px 28px 20px;overflow:hidden}
  .roster-screen>.hub-page-head,.codex-screen>.hub-page-head{position:absolute;top:10px;left:28px;right:auto;width:auto;height:46px;min-height:46px;margin:0;padding:0;display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:18px;background:none;border:0;box-shadow:none;z-index:10}
  .roster-screen>.hub-page-head>button,.codex-screen>.hub-page-head>button{height:38px;min-width:94px}
+ .roster-screen>.hub-page-head>button,.codex-screen>.hub-page-head>button,.shop-back{height:38px;min-width:94px;padding:6px 12px;border:1px solid #9d8352;border-radius:4px;background:linear-gradient(180deg,#263747,#172432 58%,#111c28);box-shadow:inset 0 1px #ffffff22,0 2px 5px #0008;color:#f0d99f;font:600 14px Georgia,serif;text-transform:uppercase;white-space:nowrap}
+ .roster-screen>.hub-page-head>button:hover,.codex-screen>.hub-page-head>button:hover,.shop-back:hover{border-color:#e1c174;background:linear-gradient(180deg,#384657,#1b2937 58%,#111c28);color:#ffe7aa}
  .roster-screen>.hub-page-head h1,.codex-screen>.hub-page-head h1{font-size:clamp(26px,2vw,34px)}
  .roster-tabs{position:absolute;top:12px;left:356px;z-index:11;display:flex;gap:8px}
  .roster-tabs button,.shop-tabs button{min-height:38px;padding:7px 14px;border:1px solid #8f7749;background:linear-gradient(#26343e,#131d26);color:#e9d7aa;font:600 14px Georgia,serif;text-transform:uppercase;cursor:pointer}
@@ -626,9 +637,10 @@ body:has(.challenge-board-screen) .page-arena-backdrop canvas{filter:brightness(
  .roster-screen.roster-view-promotions>.hub-panel:not(.outfit-inventory){display:block;min-height:320px;padding:20px;background:linear-gradient(145deg,#172530f5,#101923f8)}
  .roster-screen.roster-view-promotions .development-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
  .shop-screen{position:relative;width:100%;height:100dvh;min-height:0;padding:12px 28px 20px;overflow:hidden}
+ body:has(.shop-screen) main{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0!important;overflow:hidden}
  .shop-heading{height:48px;min-height:48px;margin:0 0 12px;padding:0;display:flex;align-items:center;background:none;border:0;box-shadow:none}
  .shop-title-row{display:flex;align-items:center;gap:18px;min-width:0}
- .shop-back{height:38px;min-width:94px;font:600 14px Georgia,serif!important}
+ .shop-back{font:600 14px Georgia,serif!important}
  .shop-heading h1{margin:0!important;font-size:clamp(26px,2vw,34px)!important}
  .shop-tabs{display:flex;gap:8px;margin-left:4px}
  .shop-tabs button{min-height:36px;padding:6px 12px;font-size:12px}
@@ -744,3 +756,9 @@ body:has(.challenge-board-screen) .page-arena-backdrop canvas{filter:brightness(
  .codex-entry-art{height:220px}
  .codex-entry-lower{grid-template-columns:1fr}
 }
+
+/* Final shared return-button and roster-heading positioning overrides. */
+.royal-page>.hub-page-head>button,.shop-screen .shop-back{min-height:38px;min-width:102px;padding:6px 12px;border:1px solid #a78a54;border-radius:4px;background:linear-gradient(180deg,#263747,#172432 58%,#111c28);box-shadow:inset 0 1px #ffffff22,0 2px 5px #0008;color:#f0d99f;font:600 14px Georgia,serif;text-transform:uppercase;white-space:nowrap}
+.royal-page>.hub-page-head>button:hover,.shop-screen .shop-back:hover{border-color:#e1c174;background:linear-gradient(180deg,#384657,#1b2937 58%,#111c28);color:#ffe7aa}
+@media(min-width:1200px){.roster-tabs{left:445px}}
+@media(max-width:1199px){.roster-tabs{position:relative;top:auto;left:auto;margin:0 0 10px;align-self:flex-start}}
