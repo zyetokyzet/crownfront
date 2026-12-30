@@ -384,15 +384,15 @@ function setup(){
   }
   else app.innerHTML=renderPreparation({stage,picks,group,previewType,appearance,stats,outfit:kingOutfit,ownedPieces,ownedOutfits,arenaPrompt});
   if(stage==='settings'){
-    app.classList.remove('settings-modal-host');
-    const screen=app.querySelector('.hub-screen');
-    if(screen)screen.setAttribute('aria-label','Crownfront settings');
-    const keys=app.querySelector('.settings-keybinds');if(keys)keys.innerHTML=bindingControls();
+    const panels=app.querySelectorAll('.settings-columns .hub-panel');
+    panels[0]?.insertAdjacentHTML('beforeend','<button class="quiet" data-reset-settings="audio">Reset audio</button>');
+    panels[1]?.insertAdjacentHTML('beforeend','<button class="quiet" data-reset-settings="presentation">Reset presentation</button>');
+    const panel=app.querySelector('.settings-note');
+    if(panel)panel.innerHTML='<span class="eyebrow">INPUT</span><h2>Battle shortcuts</h2>'+bindingControls()+'<p>Escape always pauses the battle.</p>'+(game&&paused?'<button class="primary" data-hub="resume">Return to battle</button>':'');
   }
-  else app.classList.remove('settings-modal-host');
   if(['roster','shop','squad'].includes(stage))mountSquadronFilter(app,stage);
   presentScreen(stage==='squad'?'squad:'+group:stage);
-  if(stage==='menu'||stage==='settings'){
+  if(stage==='menu'){
     const host=document.createElement('div');host.className='colosseum-backdrop';
     host.setAttribute('aria-label','Rotating colosseum view');
     const home=app.querySelector('.royal-home');if(home)home.prepend(host);else app.prepend(host);
@@ -705,7 +705,7 @@ app.addEventListener('click',e=>{
     app.querySelector(`[data-compare-unit="${type}"]`)?.focus({preventScroll:true});return;
   }
   if(b.dataset.resetSettings){
-    const fields=b.dataset.resetSettings==='all'?Object.keys(DEFAULT_HUB.settings):b.dataset.resetSettings==='audio'?['musicVolume','sfxVolume']:['animationSpeed','cameraSensitivity','reducedMotion'];
+    const fields=b.dataset.resetSettings==='audio'?['musicVolume','sfxVolume']:['animationSpeed','cameraSensitivity','reducedMotion'];
     for(const key of fields)hub.settings[key]=DEFAULT_HUB.settings[key];
     saveHub(hub);audio.applySettings(hub.settings);
     document.documentElement.dataset.reducedMotion=String(hub.settings.reducedMotion);
@@ -716,8 +716,6 @@ app.addEventListener('click',e=>{
   if(b.hasAttribute('data-reset-keys')){saveBindings(defaults);setup();return;}
   if(b.dataset.hub){
     const action=b.dataset.hub;
-    if(action==='settings-close'){stage=game&&paused?'battle':'menu';setup();return;}
-    if(action==='settings'){stage='settings';setup();return;}
     if(action==='play'){hub.challengePending=false;saveHub(hub);game=null;paused=false;stage='king';setup();window.scrollTo(0,0);return;}
     if(action==='continue'){continueSavedMatch();return;}
     if(action==='start-challenge'){hub.challengePending=true;saveHub(hub);group='queen';previewType=selectedType(group);stage='squad';arenaPrompt=picks.length===15;setup();window.scrollTo(0,0);return;}
