@@ -4,7 +4,7 @@ export const SQUADRONS={
   frost:{name:'Frost Court',members:['oraclequeen','siege','phantom','light','herald']},
   iron:{name:'Iron Legion',members:['bastion','breaker','sapper','striker','runner']},
   veil:{name:'Veil Covenant',members:['dark','oracle','ember','trickster','medic','archer','alchemist']},
-  royal:{name:'Royal Command',members:['king','queen','valiant','vesper','citadel']}
+  royal:{name:'Royal Command',members:['king','queen','valiant','vesper','citadel','aegis','seraph','alder']}
 };
 export function squadronOf(type){return Object.keys(SQUADRONS).find(k=>SQUADRONS[k].members.includes(type));}
 export function squadronName(type){return SQUADRONS[squadronOf(type)]?.name||'Unassigned';}

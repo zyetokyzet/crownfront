@@ -33,13 +33,16 @@ export const TYPES = {
   mirage:{name:'Mirage',hp:70,atk:14,def:2,spd:12,skill:'Living guise',cost:4,cd:3,range:99,effect:'copy',desc:'Copy a deployed piece’s appearance and unique skill. The disguise breaks when Mirage reaches 25% health.'}
   ,valiant:{name:'Valiant',hp:72,atk:17,def:4,spd:11,skill:'Oathbreaker’s Edge',cost:4,cd:3,range:3,effect:'break',desc:'Lunge at an enemy, deal a heavy strike, and stagger them for their next activation.'}
   ,vesper:{name:'Vesper',hp:64,atk:11,def:3,spd:9,skill:'Dawnlit Benediction',cost:4,cd:3,range:4,effect:'heal',desc:'Restore an ally’s health and cleanse poison, armor break, and stun.'}
-  ,citadel:{name:'Citadel',hp:104,atk:13,def:7,spd:5,skill:'Bastion Ring',cost:4,cd:3,range:0,effect:'ward',desc:'Raise a ward around the King and reinforce Citadel with a protective shield.'}
+  ,citadel:{name:'Citadel',hp:104,atk:13,def:7,spd:5,skill:'Bastion Ring',cost:4,cd:3,range:0,effect:'ward',desc:'Raise a ward around the King and reinforce Citadel with a protective shield.'},
+  aegis:{name:'Aegis',hp:92,atk:14,def:7,spd:6,skill:'Mirror Guard',cost:4,cd:3,range:0,effect:'ward',desc:'Raise a ward for the King and gain a shield against the next incoming strike.'},
+  seraph:{name:'Seraph',hp:66,atk:16,def:3,spd:13,skill:'Skyward Lunge',cost:4,cd:3,range:3,effect:'break',desc:'Leap into a foe’s guard, deal a strong strike, and stagger them.'},
+  alder:{name:'Alder',hp:66,atk:12,def:3,spd:10,skill:'Verdant Renewal',cost:4,cd:3,range:4,effect:'heal',desc:'Restore an ally and clear poison, stun, and armor break.'}
 };
 export const ROSTER_GROUPS={
   queen:['queen','warqueen','oraclequeen','pyrequeen'],
-  rook:['bastion','siege','bulwark','breaker','solstice','citadel'],
-  bishop:['light','dark','oracle','ember','tempest','flux','vesper'],
-  knight:['vanguard','phantom','lancer','trickster','duskstep','mirage','valiant'],
+  rook:['bastion','siege','bulwark','breaker','solstice','citadel','aegis'],
+  bishop:['light','dark','oracle','ember','tempest','flux','vesper','alder'],
+  knight:['vanguard','phantom','lancer','trickster','duskstep','mirage','valiant','seraph'],
   pawn:['shield','sapper','squire','runner','medic','guard','striker','herald','archer','alchemist']
 };
 export const ROSTER=Object.values(ROSTER_GROUPS).flat();

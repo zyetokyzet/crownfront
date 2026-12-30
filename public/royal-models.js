@@ -10,21 +10,24 @@ const ROYAL_COLORS={navy:0x142c60,blue:0x244b91,deep:0x101e43,gold:0xe0b45d,ligh
   armor:0xb9c4cb,armorShade:0x707c84};
 
 const QUEENS=new Set(['queen','warqueen','oraclequeen','pyrequeen']);
-const HEAVIES=new Set(['bastion','siege','breaker','bulwark','solstice','citadel']);
-const CASTERS=new Set(['light','dark','oracle','ember','tempest','flux','vesper']);
-const KNIGHTS=new Set(['vanguard','lancer','phantom','trickster','duskstep','mirage','valiant']);
+const HEAVIES=new Set(['bastion','siege','breaker','bulwark','solstice','citadel','aegis']);
+const CASTERS=new Set(['light','dark','oracle','ember','tempest','flux','vesper','alder']);
+const KNIGHTS=new Set(['vanguard','lancer','phantom','trickster','duskstep','mirage','valiant','seraph']);
 
 const hairColors={vanguard:0xa84e38,phantom:0x575078,bastion:0x70503a,siege:0x708298,
   light:0xe6c78b,dark:0x82569d,shield:0x855c45,sapper:0xb26c3d,squire:0x795239,
   runner:0x39867e,medic:0xa9c7be,guard:0x514051,striker:0x69764b,herald:0xb67a9e,
   warqueen:0xc57456,oraclequeen:0x91a9d4,bulwark:0x8e795b,breaker:0xa95f44,
-  duskstep:0x181c26,mirage:0xc92a38,valiant:0xd9e1ec,vesper:0xe2e6f2,citadel:0xcbd2dc,
+  duskstep:0x181c26,mirage:0xc92a38,valiant:0xd9e1ec,vesper:0xe2e6f2,citadel:0xcbd2dc,aegis:0xdde3ee,seraph:0xe1e7f2,alder:0xd9e0ec,
   oracle:0xa4b7aa,ember:0xc27763,lancer:0x8ca6c9,trickster:0x9873b8,archer:0x9c8a5a,alchemist:0x67a896};
 
 const hex=s=>parseInt(s.slice(1),16);
 function shade(c,target,amount){return new THREE.Color(c).lerp(new THREE.Color(target),amount).getHex();}
 
 function palette(type,outfit='crown-regalia'){
+  if(type==='aegis')return {...ROYAL_COLORS,navy:0x1b3360,blue:0x2f4d80,deep:0x101b33,gold:0xdab25d,fur:0xf2ece0,hair:0xdde3ee,skin:0xf2cbb3,gem:0x2276e6,armor:0x586f91};
+  if(type==='seraph')return {...ROYAL_COLORS,navy:0x1b3466,blue:0x325285,deep:0x111c36,gold:0xd9b15c,fur:0xf4efe6,hair:0xe1e7f2,skin:0xf3ceba,gem:0x2478e8,armor:0x5f7699};
+  if(type==='alder')return {...ROYAL_COLORS,navy:0x193163,blue:0x2a4f94,deep:0x101c38,gold:0xdfb55f,fur:0xf5efe2,hair:0xd9e0ec,skin:0xf2cdb8,gem:0x257cf0,armor:0xc9d2de};
   if(type==='valiant')return {...ROYAL_COLORS,navy:0x1b3466,blue:0x325285,deep:0x111c36,gold:0xd9b15c,lightGold:0xfae090,fur:0xf4efe6,furShade:0xcfc6b8,hair:0xd9e1ec,hairShade:0x94a2b8,hairLight:0xffffff,skin:0xf0c7ac,boot:0x222938,gem:0x2478e8,armor:0x667c9e,armorShade:0x374761};
   if(type==='vesper')return {...ROYAL_COLORS,navy:0x193163,blue:0x2a4f94,deep:0x101c38,gold:0xdfb55f,lightGold:0xffe296,fur:0xf5efe2,furShade:0xd4cbb8,hair:0xe2e6f2,hairShade:0xa9b4cf,hairLight:0xffffff,skin:0xf3d1be,boot:0x232433,gem:0x257cf0,armor:0xc9d2de,armorShade:0x6e7b8f};
   if(type==='citadel')return {...ROYAL_COLORS,navy:0x1b3360,blue:0x2f4d80,deep:0x101b33,gold:0xdab25d,lightGold:0xfce194,fur:0xf2ece0,furShade:0xcbc2b2,hair:0xcbd2dc,hairShade:0x8894a6,hairLight:0xf4f7fb,skin:0xe7b99c,boot:0x212836,gem:0x2276e6,armor:0x627796,armorShade:0x344359};
@@ -306,7 +309,7 @@ export function royalModel(b,u){
   }
 
   // Chest Cuirass / Royal Placket
-  if(doomArmor||ashenKing||isHeavy||warQueen){
+  if(doomArmor||ashenKing||(isHeavy&&u.type!=='citadel')||warQueen){
     const plateCol=doomArmor?C.armor:ashenKing?0x2e2f38:C.deep;
     const trimCol=ashenKing?C.lightGold:C.gold;
     const cuirass=shieldPlate(body,plateCol,0,.955,.108*bodyW,.225*bodyW,.225,.046,true);
@@ -414,15 +417,17 @@ export function royalModel(b,u){
       }
     }
   }else{
-    for(const s of [-1,1]){
-      const pCol=doomArmor?C.armor:ashenKing?C.deep:warQueen?(s===-1?C.gold:C.deep):isHeavy?C.deep:C.gold;
-      const p=poly(body,pCol,s*(.182*bodyW),1.048,0,isHeavy?.125:.096,isHeavy?.095:.072,isHeavy?.115:.096,true);
-      p.rotation.z=s*.22;
-      if(isHeavy||ashenKing){
-        const spike=cone(body,C.gold,s*(.22*bodyW),1.135,0,.028,.16,5,true);
-        spike.rotation.z=-s*.52;
+    if(u.type!=='citadel'){
+      for(const s of [-1,1]){
+        const pCol=doomArmor?C.armor:ashenKing?C.deep:warQueen?(s===-1?C.gold:C.deep):isHeavy?C.deep:C.gold;
+        const p=poly(body,pCol,s*(.182*bodyW),1.048,0,isHeavy?.125:.096,isHeavy?.095:.072,isHeavy?.115:.096,true);
+        p.rotation.z=s*.22;
+        if(isHeavy||ashenKing){
+          const spike=cone(body,C.gold,s*(.22*bodyW),1.135,0,.028,.16,5,true);
+          spike.rotation.z=-s*.52;
+        }
+        tubeLine(body,[[s*.12*bodyW,1.05,.075],[s*.20*bodyW,1.05,.09],[s*.245*bodyW,1.02,.03]],.007,C.lightGold,true);
       }
-      tubeLine(body,[[s*.12*bodyW,1.05,.075],[s*.20*bodyW,1.05,.09],[s*.245*bodyW,1.02,.03]],.007,C.lightGold,true);
     }
   }
 
@@ -533,7 +538,7 @@ export function royalModel(b,u){
   surface(head,faceFn,0,1,0,Math.PI*2,C.skin,6,10);
 
   // Clean stylized anime eyes (hidden for closed helmets)
-  const closedHelm=doomArmor||['greathelm','visor'].includes((designs[u.type]||[])[3]);
+  const closedHelm=doomArmor||(u.type!=='citadel'&&['greathelm','visor'].includes((designs[u.type]||[])[3]));
   if(!closedHelm){
     for(const s of [-1,1]){
       poly(head,0xfff4e6,s*.044,.012,.103,.030,.016,.010);
@@ -607,7 +612,7 @@ export function royalModel(b,u){
     // Glowing ruby optic visor
     cyl(head,C.gold,0,.02,.108,.112,.112,.042,.42,true,8);
     // A single continuous red visor is assembled in the Solstice override pass.
-  }else if(isHeavy){
+  }else if(isHeavy&&u.type!=='citadel'){
     // Greathelm / Bastion crenellations
     poly(head,C.deep,0,.02,0,.128,.148,.122,true);
     box(head,C.gold,0,.028,.125,.16,.024,.018,true);
